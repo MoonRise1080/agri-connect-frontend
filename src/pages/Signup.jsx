@@ -137,7 +137,7 @@ const Signup = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-green-100 p-4">
+    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-green-50 p-4">
       <AnimatePresence mode="wait">
         {step === "create" ? (
           <motion.div
