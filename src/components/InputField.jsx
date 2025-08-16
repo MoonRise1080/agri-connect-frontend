@@ -1,4 +1,4 @@
-import React from "react";
+ import React from "react";
 
 export default function InputField({
   label,
@@ -9,7 +9,7 @@ export default function InputField({
   required = false,
   textarea = false,
   icon: Icon,
-}) {
+}){
   return (
     <div className="space-y-1">
       {/* Label */}
@@ -47,4 +47,4 @@ export default function InputField({
       </div>
     </div>
   );
-}
+};
