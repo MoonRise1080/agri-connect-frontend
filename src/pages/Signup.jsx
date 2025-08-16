@@ -6,6 +6,7 @@ import LoadingScreen from "../components/LoadingScreen";
 import { motion } from "framer-motion";
 import { AnimatePresence } from "framer-motion";
 import Snackbar from "../components/Snackbar";
+import axios from "axios";
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -30,8 +31,9 @@ const Signup = () => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleCreateAccount = (e) => {
+  const handleCreateAccount = async (e) => {
     e.preventDefault();
+
     const email = form.email.trim();
     const password = form.password.trim();
     const confirmPassword = form.confirmPassword.trim();
@@ -55,43 +57,63 @@ const Signup = () => {
       });
       return;
     }
-    if (password.length < 6) {
+    if (password.length < 8) {
       setSnackbar({
         show: true,
         header: "Password Error",
-        message: "Password must be at least 6 characters long.",
+        message: "Password must be at least 8 characters long.",
       });
       return;
     }
 
-    if (!/^\d{10}$/.test(nid)) {
+    //your backend expects 17-digit NID
+    if (!/^\d{17}$/.test(nid)) {
       setSnackbar({
         show: true,
         header: "NID Error",
-        message: "NID must be a 10-digit number.",
+        message: "NID must be a 17-digit number.",
       });
       return;
     }
-    // Proceed with account creation
 
-    console.log("Account created:", form);
-    // Simulate sending confirmation email
-    setStep("loading");
+    try {
+      setStep("loading");
 
-    setTimeout(() => {
-      setStep("confirm");
-      setForm({
-        ...form,
-        token: "",
-        name: "",
-        email: "",
-        password: "",
-        confirmPassword: "",
-        nid: "",
-        address: "",
+      const res = await axios.post(
+        "http://127.0.0.1:8000/api/register",
+        {
+          name,
+          email,
+          password,
+          password_confirmation: confirmPassword,
+          nid,
+          location: address,
+        },
+        { withCredentials: true }
+      );
+
+      console.log("Account created:", res.data);
+
+      setSnackbar({
+        show: true,
+        header: "Success",
+        message: "Account created successfully!",
       });
-      setSnackbar({ show: false, header: "", message: "" });
-    }, 2000); // Simulate network delay
+
+      setTimeout(() => {
+        navigate("/");
+      }, 2000);
+    } catch (err) {
+      console.error(err.response?.data);
+      setStep("create");
+      setSnackbar({
+        show: true,
+        header: "Signup Failed",
+        message:
+          err.response?.data?.message ||
+          "Something went wrong, please try again.",
+      });
+    }
   };
 
   const handleConfirmEmail = (e) => {
@@ -104,8 +126,8 @@ const Signup = () => {
       });
       return;
     }
+
     console.log("Email confirmed with token:", form.token);
-    // Simulate successful confirmation
 
     setStep("loading");
 
@@ -117,7 +139,7 @@ const Signup = () => {
   return (
     <div className="flex items-center justify-center min-h-screen bg-green-100 p-4">
       <AnimatePresence mode="wait">
-        {step === "create" ? ( // Fixed: use isSubmitted state
+        {step === "create" ? (
           <motion.div
             key="form"
             initial={{ opacity: 0, y: 40 }}
@@ -137,56 +159,45 @@ const Signup = () => {
                   name="name"
                   value={form.name}
                   onChange={handleChange}
-                  // required
                   icon={User}
                 />
-
                 <InputField
                   label="Email"
                   type="email"
                   name="email"
                   value={form.email}
                   onChange={handleChange}
-                  //required
                   icon={Mail}
                 />
-
                 <InputField
                   label="Password"
                   type="password"
                   name="password"
                   value={form.password}
                   onChange={handleChange}
-                  //required
                   icon={Lock}
                 />
-
                 <InputField
                   label="Confirm Password"
                   type="password"
                   name="confirmPassword"
                   value={form.confirmPassword}
                   onChange={handleChange}
-                  //required
                   icon={Lock}
                 />
-
                 <InputField
                   label="NID"
                   name="nid"
                   value={form.nid}
                   onChange={handleChange}
-                  //required
                   icon={IdCard}
                 />
-
                 <InputField
                   label="Location / Address"
                   name="address"
                   value={form.address}
                   onChange={handleChange}
                   required
-                  //textarea
                   icon={MapPin}
                 />
 
@@ -197,7 +208,7 @@ const Signup = () => {
                   Next
                 </button>
               </form>
-              {/* Snackbar for error */}
+
               <Snackbar
                 show={snackbar.show}
                 onClose={() => setSnackbar({ ...snackbar, show: false })}
@@ -241,7 +252,7 @@ const Signup = () => {
                   Submit
                 </button>
               </form>
-              {/* Snackbar for error */}
+
               <Snackbar
                 show={snackbar.show}
                 onClose={() => setSnackbar({ ...snackbar, show: false })}
