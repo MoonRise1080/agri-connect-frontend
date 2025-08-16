@@ -21,6 +21,7 @@ export default function InputField({
           <textarea
             name={name}
             value={value}
+            rows={1}
             onChange={(e) => {
               onChange(e);
               e.target.style.height = "auto"; // reset
