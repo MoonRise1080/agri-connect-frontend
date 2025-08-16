@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import InputField from "../components/InputField";
 import { useNavigate } from "react-router-dom";
-import { Mail, Lock } from "lucide-react"; 
+import { Mail, Lock } from "lucide-react";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -26,11 +26,17 @@ const Login = () => {
 
     if (form.email === savedUser.email && form.password === savedUser.password) {
       alert("Login Successful");
-      localStorage.setItem("loggedIn", "true"); 
+      localStorage.setItem("loggedIn", "true");
       navigate("/dashboard");
     } else {
       alert("Invalid email or password");
     }
+  };
+
+  
+  const handleForgotPassword = () => {
+    alert("Forgot Password clicked! (Here you can add reset password logic)");
+    
   };
 
   return (
@@ -40,7 +46,7 @@ const Login = () => {
           Welcome Back
         </h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4"> 
+        <form onSubmit={handleSubmit} className="space-y-4">
           <InputField
             label="Email"
             type="email"
@@ -61,6 +67,10 @@ const Login = () => {
             icon={Lock}
           />
 
+          
+         
+
+          
           <button
             type="submit"
             className="w-full bg-green-600 text-white py-2 rounded-lg font-semibold hover:bg-green-700 transition"
@@ -78,10 +88,17 @@ const Login = () => {
             Sign Up
           </span>
         </p>
+         <button
+  type="button"
+  onClick={handleForgotPassword}
+  className="text-sm text-gray-500 font-semibold hover:underline w-full"
+>
+  Forgot Password?
+</button>
+
       </div>
     </div>
   );
 };
 
 export default Login;
-
