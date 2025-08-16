@@ -1,5 +1,16 @@
 ## Project Title: AgriConnect - A Farmer-to-Market Smart Platform
 
+### WakaTime Badges:
+20220204030 Ifti Bin Islam Mahin:
+[![wakatime](https://wakatime.com/badge/user/39d763b5-f8e6-493a-a90e-eb3b84fb5534/project/e50c24dd-8081-4c32-b111-0c554ff19863.svg)](https://wakatime.com/badge/user/39d763b5-f8e6-493a-a90e-eb3b84fb5534/project/e50c24dd-8081-4c32-b111-0c554ff19863)
+
+20220204031 Azad Ragib Nehal:
+[![wakatime](https://wakatime.com/badge/user/c224ef0b-0d4e-4d7a-a415-3b36fd0b5fa9/project/8b5a30aa-eacb-4454-b0fe-51265a15a4ce.svg)](https://wakatime.com/badge/user/c224ef0b-0d4e-4d7a-a415-3b36fd0b5fa9/project/8b5a30aa-eacb-4454-b0fe-51265a15a4ce)
+
+20220204033 Arhan Tibro:
+
+20220204046 Nusrat Jarin Eitu:
+
 ### Project Description: AgriConnect aims to bridge the gap between farmers and the marketplace by eliminating exploitative middlemen and enabling direct interaction with both consumers and wholesalers. It also leverages AI to offer smart agricultural consultation, empowering farmers to improve their yield, tackle diseases, and stay informed about the market and technological advancements in agriculture.
 
 ---
@@ -68,6 +79,5 @@ The technology stack used for developing AgriConnect includes the following comp
 - Containerization: Docker.
 - Project Tracking: Jira.
 
-## WakaTime_IFTI
 
-[![wakatime](https://wakatime.com/badge/user/39d763b5-f8e6-493a-a90e-eb3b84fb5534/project/e50c24dd-8081-4c32-b111-0c554ff19863.svg)](https://wakatime.com/badge/user/39d763b5-f8e6-493a-a90e-eb3b84fb5534/project/e50c24dd-8081-4c32-b111-0c554ff19863)
+
