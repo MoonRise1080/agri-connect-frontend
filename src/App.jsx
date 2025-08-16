@@ -1,6 +1,6 @@
 import Home from "./pages/Home.jsx";
-import Signup from "./pages/Signup.jsx";
 import Login from "./pages/Login.jsx";
+import Signup from "./pages/Signup.jsx";
 import Produce from "./pages/Produce.jsx";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
