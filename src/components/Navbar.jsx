@@ -1,14 +1,64 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import Button from "../components/Button";
 
-const Navbar = () => {
-  const navigate = useNavigate();
+export default function Navbar() {
   return (
-    <nav className="flex w-screen gap-4  text-black p-4 ">
-      <button onClick={() => navigate("/")}>Home</button>
-      <button onClick={() => navigate("/signup")}>Signup</button>
-      <button onClick={() => navigate("/login")}>Login</button>
+    <nav className="w-full bg-white border-b border-gray-200 px-4 py-3 rounded-xl">
+      <div className="mx-auto flex items-center justify-between">
+        {/* Logo */}
+        <Link to="/" className="flex items-center space-x-2">
+          <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
+            <span className="text-white font-bold text-sm">🌾</span>
+          </div>
+          <span className="text-xl font-semibold text-gray-900">
+            AgriConnect
+          </span>
+        </Link>
+
+        {/* Navigation Links */}
+        <div className="hidden md:flex items-center space-x-8 ml-8">
+          <Link
+            to="/"
+            className="text-gray-700 hover:text-green-600 font-medium"
+          >
+            Home
+          </Link>
+          <Link
+            to="/produce"
+            className="text-gray-700 hover:text-green-600 font-medium"
+          >
+            Produce Market
+          </Link>
+          <Link
+            to="/ai-consultation"
+            className="text-gray-700 hover:text-green-600 font-medium"
+          >
+            AI Consultation
+          </Link>
+          <Link
+            to="/agri-blog"
+            className="text-gray-700 hover:text-green-600 font-medium"
+          >
+            Agri-Blog
+          </Link>
+          <Link
+            to="/equipment"
+            className="text-gray-700 hover:text-green-600 font-medium"
+          >
+            Equipment
+          </Link>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center space-x-4">
+          <Button variant="ghost" to="/login">
+            Sign In
+          </Button>
+          <Button variant="default" to="/signup">
+            Join AgriConnect
+          </Button>
+        </div>
+      </div>
     </nav>
   );
-};
-
-export default Navbar;
+}
