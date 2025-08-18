@@ -1,0 +1,94 @@
+import Chip from "@mui/material/Chip";
+import Button from "./Button";
+import { MapPin, Calendar, Package } from "lucide-react";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+
+export default function ProduceCard({ produce, onContactFarmer }) {
+  const truncatedDescription =
+    produce.location.url.length > 150
+      ? produce.location.url.length.substring(0, 150) + "..."
+      : produce.location.url.length;
+
+  const categoryDisplayName = produce.species.charAt(0).toUpperCase();
+
+  return (
+    <Card className="group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200">
+      <div className="relative">
+        <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
+          <img
+            src={produce.image}
+            alt={produce.name}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+            onError={(e) => {
+              e.target.src = "/placeholder.svg";
+            }}
+          />
+        </div>
+        {produce.isOrganic && (
+          <Chip
+            label="Organic"
+            sx={{
+              position: "absolute",
+              top: 12,
+              left: 12,
+              bgcolor: "#16a34a", // green-600
+              color: "white",
+              fontSize: "0.75rem",
+              "&:hover": { bgcolor: "#15803d" }, // green-700
+            }}
+            size="small"
+          />
+        )}
+      </div>
+
+      <CardContent className="p-4 space-y-3">
+        <div>
+          <h3 className="font-semibold text-lg text-gray-900 mb-1">
+            {produce.name}
+          </h3>
+          <p className="text-sm text-gray-600 font-medium">
+            {categoryDisplayName}
+          </p>
+        </div>
+
+        <div className="text-xl font-bold text-gray-900">
+          ₹{produce.id}{" "}
+          <span className="text-sm font-normal text-gray-600">
+            per {produce.id}
+          </span>
+        </div>
+
+        <p className="text-sm text-gray-600 leading-relaxed min-h-[60px]">
+          {truncatedDescription}
+        </p>
+
+        <div className="space-y-2 text-sm text-gray-600">
+          <div className="flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-gray-400" />
+            <span>{produce.location.name}</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Package className="w-4 h-4 text-gray-400" />
+            <span>
+              Available: {produce.gender} {produce.id} available
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-gray-400" />
+            <span>Harvested: {produce.origin.name}</span>
+          </div>
+        </div>
+
+        <Button
+          onClick={() => onContactFarmer(produce)}
+          className="w-full bg-gray-900 hover:bg-gray-800 text-white py-2.5"
+        >
+          Contact Farmer
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
