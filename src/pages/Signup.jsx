@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import InputField from "../components/InputField";
 import { useNavigate } from "react-router-dom";
-import { User, Mail, Lock, IdCard, MapPin, MailCheck } from "lucide-react";
+import { User, Mail, Lock, MailCheck } from "lucide-react";
 import LoadingScreen from "../components/LoadingScreen";
-import { motion } from "framer-motion";
-import { AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import Snackbar from "../components/Snackbar";
 import axios from "axios";
+
+const base_url = import.meta.env.VITE_BASE_API;
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -15,8 +16,6 @@ const Signup = () => {
     email: "",
     password: "",
     confirmPassword: "",
-    nid: "",
-    address: "",
     token: "",
   });
   const [step, setStep] = useState("create");
@@ -34,14 +33,14 @@ const Signup = () => {
   const handleCreateAccount = async (e) => {
     e.preventDefault();
 
-    const email = form.email.trim();
-    const password = form.password.trim();
-    const confirmPassword = form.confirmPassword.trim();
-    const name = form.name.trim();
-    const nid = form.nid.trim();
-    const address = form.address.trim();
+    const { name, email, password, confirmPassword } = form;
 
-    if (!email || !password || !confirmPassword || !name || !nid || !address) {
+    if (
+      !name.trim() ||
+      !email.trim() ||
+      !password.trim() ||
+      !confirmPassword.trim()
+    ) {
       setSnackbar({
         show: true,
         header: "Input Error",
@@ -49,6 +48,7 @@ const Signup = () => {
       });
       return;
     }
+
     if (password !== confirmPassword) {
       setSnackbar({
         show: true,
@@ -57,6 +57,7 @@ const Signup = () => {
       });
       return;
     }
+
     if (password.length < 8) {
       setSnackbar({
         show: true,
@@ -66,28 +67,15 @@ const Signup = () => {
       return;
     }
 
-    //your backend expects 17-digit NID
-    if (!/^\d{17}$/.test(nid)) {
-      setSnackbar({
-        show: true,
-        header: "NID Error",
-        message: "NID must be a 17-digit number.",
-      });
-      return;
-    }
-
     try {
       setStep("loading");
 
       const res = await axios.post(
-        "http://127.0.0.1:8000/api/register",
+        `${base_url}/api/register`,
         {
-          name,
-          email,
-          password,
-          password_confirmation: confirmPassword,
-          nid,
-          location: address,
+          name: name.trim(),
+          email: email.trim(),
+          password: password.trim(),
         },
         { withCredentials: true }
       );
@@ -101,7 +89,7 @@ const Signup = () => {
       });
 
       setTimeout(() => {
-        navigate("/");
+        navigate("/login");
       }, 2000);
     } catch (err) {
       console.error(err.response?.data);
@@ -132,7 +120,7 @@ const Signup = () => {
     setStep("loading");
 
     setTimeout(() => {
-      navigate("/");
+      navigate("/login");
     }, 2000);
   };
 
@@ -184,21 +172,6 @@ const Signup = () => {
                   value={form.confirmPassword}
                   onChange={handleChange}
                   icon={Lock}
-                />
-                <InputField
-                  label="NID"
-                  name="nid"
-                  value={form.nid}
-                  onChange={handleChange}
-                  icon={IdCard}
-                />
-                <InputField
-                  label="Location / Address"
-                  name="address"
-                  value={form.address}
-                  onChange={handleChange}
-                  required
-                  icon={MapPin}
                 />
 
                 <button

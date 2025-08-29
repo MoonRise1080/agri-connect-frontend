@@ -1,7 +1,37 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/Button";
+import axios from "axios";
+
+const base_url = import.meta.env.VITE_BASE_API;
 
 export default function Navbar() {
+  const navigate = useNavigate();
+  const isLoggedIn = localStorage.getItem("token"); // check login by token
+
+  const handleLogout = async () => {
+    try {
+      await axios.post(
+        `${base_url}/api/logout`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`, // send token
+          },
+        }
+      );
+
+      // Clear localStorage
+      localStorage.removeItem("token");
+      localStorage.removeItem("userId");
+      localStorage.removeItem("loggedIn");
+
+      // Redirect to Home
+      navigate("/");
+    } catch (err) {
+      console.error("Logout failed:", err.response?.data || err.message);
+    }
+  };
+
   return (
     <nav className="w-full bg-white border-b border-gray-200 px-4 py-3 rounded-xl">
       <div className="mx-auto flex items-center justify-between">
@@ -51,12 +81,20 @@ export default function Navbar() {
 
         {/* Action Buttons */}
         <div className="flex items-center space-x-4">
-          <Button variant="ghost" to="/login">
-            Sign In
-          </Button>
-          <Button variant="default" to="/signup">
-            Join AgriConnect
-          </Button>
+          {!isLoggedIn ? (
+            <>
+              <Button variant="ghost" to="/login">
+                Sign In
+              </Button>
+              <Button variant="default" to="/signup">
+                Join AgriConnect
+              </Button>
+            </>
+          ) : (
+            <Button variant="default" onClick={handleLogout}>
+              Logout
+            </Button>
+          )}
         </div>
       </div>
     </nav>
