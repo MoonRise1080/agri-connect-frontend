@@ -6,23 +6,21 @@ import CardContent from "@mui/material/CardContent";
 
 export default function ProduceCard({ produce, onContactFarmer }) {
   const truncatedDescription =
-    produce.location.url.length > 150
-      ? produce.location.url.length.substring(0, 150) + "..."
-      : produce.location.url.length;
+    produce.description.length > 150
+      ? produce.description.substring(0, 150) + "..."
+      : produce.description;
 
-  const categoryDisplayName = produce.species.charAt(0).toUpperCase();
+  const categoryDisplayName =
+    produce.category.charAt(0).toUpperCase() + produce.category.slice(1);
 
   return (
     <Card className="group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200">
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
           <img
-            src={produce.image}
-            alt={produce.name}
+            src={produce.image_urls[0] || "/placeholder.svg"}
+            alt={produce.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-            onError={(e) => {
-              e.target.src = "/placeholder.svg";
-            }}
           />
         </div>
         {produce.isOrganic && (
@@ -32,10 +30,10 @@ export default function ProduceCard({ produce, onContactFarmer }) {
               position: "absolute",
               top: 12,
               left: 12,
-              bgcolor: "#16a34a", // green-600
+              bgcolor: "#16a34a",
               color: "white",
               fontSize: "0.75rem",
-              "&:hover": { bgcolor: "#15803d" }, // green-700
+              "&:hover": { bgcolor: "#15803d" },
             }}
             size="small"
           />
@@ -45,7 +43,7 @@ export default function ProduceCard({ produce, onContactFarmer }) {
       <CardContent className="p-4 space-y-3">
         <div>
           <h3 className="font-semibold text-lg text-gray-900 mb-1">
-            {produce.name}
+            {produce.title}
           </h3>
           <p className="text-sm text-gray-600 font-medium">
             {categoryDisplayName}
@@ -53,9 +51,9 @@ export default function ProduceCard({ produce, onContactFarmer }) {
         </div>
 
         <div className="text-xl font-bold text-gray-900">
-          ₹{produce.id}{" "}
+          Tk {produce.price}{" "}
           <span className="text-sm font-normal text-gray-600">
-            per {produce.id}
+            per {produce.unit}
           </span>
         </div>
 
@@ -66,19 +64,19 @@ export default function ProduceCard({ produce, onContactFarmer }) {
         <div className="space-y-2 text-sm text-gray-600">
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-gray-400" />
-            <span>{produce.location.name}</span>
+            <span>{produce.location}</span>
           </div>
 
           <div className="flex items-center gap-2">
             <Package className="w-4 h-4 text-gray-400" />
-            <span>
-              Available: {produce.gender} {produce.id} available
-            </span>
+            <span>Available: {produce.available_units_left}</span>
           </div>
 
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-gray-400" />
-            <span>Harvested: {produce.origin.name}</span>
+            <span>
+              Harvested: {new Date(produce.harvest_date).toLocaleDateString()}
+            </span>
           </div>
         </div>
 

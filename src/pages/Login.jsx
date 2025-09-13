@@ -2,41 +2,53 @@ import React, { useState } from "react";
 import InputField from "../components/InputField";
 import { useNavigate } from "react-router-dom";
 import { Mail, Lock } from "lucide-react";
+import axios from "axios";
 
 const Login = () => {
   const navigate = useNavigate();
-  const [form, setForm] = useState({
+
+  const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
 
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setSuccess("");
+    setLoading(true);
 
-    const savedUser = JSON.parse(localStorage.getItem("user"));
+    try {
+      const res = await axios.post("http://localhost:8000/api/login", formData);
 
-    if (!savedUser) {
-      alert("No user found! Please sign up first.");
-      return;
-    }
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("userId", res.data.user.id.toString());
+      console.log(res.data.user.id.toString());
 
-    if (form.email === savedUser.email && form.password === savedUser.password) {
-      alert("Login Successful");
-      localStorage.setItem("loggedIn", "true");
-      navigate("/dashboard");
-    } else {
-      alert("Invalid email or password");
+      setSuccess("Login successful! Redirecting...");
+      setTimeout(() => {
+        navigate("/");
+      }, 1000);
+    } catch (err) {
+      setError(err.response?.data?.error || "Login failed");
+    } finally {
+      setLoading(false);
     }
   };
 
-  
   const handleForgotPassword = () => {
     alert("Forgot Password clicked! (Here you can add reset password logic)");
-    
   };
 
   return (
@@ -47,35 +59,31 @@ const Login = () => {
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <InputField
-            label="Email"
+          <input
             type="email"
             name="email"
-            value={form.email}
+            placeholder="Email Address"
+            value={formData.email}
             onChange={handleChange}
             required
-            icon={Mail}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF714B] transition"
           />
-
-          <InputField
-            label="Password"
+          <input
             type="password"
             name="password"
-            value={form.password}
+            placeholder="Password"
+            value={formData.password}
             onChange={handleChange}
             required
-            icon={Lock}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF714B] transition"
           />
 
-          
-         
-
-          
           <button
             type="submit"
-            className="w-full bg-green-600 text-white py-2 rounded-lg font-semibold hover:bg-green-700 transition"
+            disabled={loading}
+            className="w-full bg-[#FF714B] text-white py-2 rounded-lg font-medium hover:bg-[#e25e3b] transition"
           >
-            Login
+            {loading ? "Logging in..." : "Login"}
           </button>
         </form>
 
@@ -88,14 +96,13 @@ const Login = () => {
             Sign Up
           </span>
         </p>
-         <button
-  type="button"
-  onClick={handleForgotPassword}
-  className="text-sm text-gray-500 font-semibold hover:underline w-full"
->
-  Forgot Password?
-</button>
-
+        <button
+          type="button"
+          onClick={handleForgotPassword}
+          className="text-sm text-gray-500 font-semibold hover:underline w-full"
+        >
+          Forgot Password?
+        </button>
       </div>
     </div>
   );
