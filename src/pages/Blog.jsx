@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from "react";
+
+import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar.jsx";
 import Footer from "../components/Footer.jsx";
 import AddBlog from "../components/AddBlog.jsx";
-import BlogCard from "../components/BlogCard.jsx";
-import BlogDetailsModal from "../components/BlogDetails.jsx";
+
 
 const Blog = () => {
   const [blogs, setBlogs] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [selectedBlog, setSelectedBlog] = useState(null);
   const [showAddBlog, setShowAddBlog] = useState(false);
   const [blogToEdit, setBlogToEdit] = useState(null);
 
@@ -21,11 +21,15 @@ const Blog = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
+  const navigate = useNavigate();
+
   const base_url = import.meta.env.VITE_BASE_API;
   const API_BASE_URL = `${base_url}/api`;
   const userId = Number(localStorage.getItem("userId"));
 
-  // Simplified fetch function
+
+  // Fetch functions
+
   const fetchBlogs = async (
     page = 1,
     search = "",
@@ -65,13 +69,15 @@ const Blog = () => {
     }
   };
 
-  // Initial load
+
+  // Effects
+
   useEffect(() => {
     fetchBlogs();
     fetchCategories();
   }, []);
 
-  // Debounced search
+
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       fetchBlogs(1, searchTerm, selectedCategory, myBlogsOnly);
@@ -79,13 +85,11 @@ const Blog = () => {
     return () => clearTimeout(timeoutId);
   }, [searchTerm, selectedCategory, myBlogsOnly]);
 
-  // Event handlers - much simpler now
-  const handleBlogClick = (blog) => {
-    setSelectedBlog(blog);
-  };
 
-  const handleCloseBlogDetails = () => {
-    setSelectedBlog(null);
+  // Event handlers
+  const handleBlogClick = (blogId) => {
+    navigate(`/blog/${blogId}`);
+
   };
 
   const handleAddBlog = () => {
@@ -93,21 +97,16 @@ const Blog = () => {
     setShowAddBlog(true);
   };
 
-  const handleEditBlog = (blog) => {
-    setBlogToEdit(blog);
-    setShowAddBlog(true);
-    setSelectedBlog(null); // Close blog details when editing
-  };
 
   const handleCloseAddBlog = () => {
     setShowAddBlog(false);
     setBlogToEdit(null);
   };
 
-  // Refresh blogs and categories after any CRUD operation
   const refreshBlogs = () => {
     fetchBlogs(currentPage, searchTerm, selectedCategory, myBlogsOnly);
-    fetchCategories(); // Also refresh categories to update counts
+    fetchCategories();
+
   };
 
   const handleBlogAdded = () => {
@@ -115,16 +114,33 @@ const Blog = () => {
     handleCloseAddBlog();
   };
 
-  // Handle blog deletion - refresh the list automatically
-  const handleBlogDeleted = () => {
-    refreshBlogs();
-    setSelectedBlog(null); // Close the modal
-  };
 
   const handlePageChange = (page) => {
     fetchBlogs(page, searchTerm, selectedCategory, myBlogsOnly);
     window.scrollTo(0, 0);
   };
+
+
+  // Utility functions
+  const getCategoryColor = (category) => {
+    const colors = {
+      "Market Update": "bg-blue-100 text-blue-800",
+      "Farming Tips": "bg-green-100 text-green-800",
+      "Policy Update": "bg-purple-100 text-purple-800",
+      "Weather Update": "bg-yellow-100 text-yellow-800",
+      "Disease Alert": "bg-red-100 text-red-800",
+    };
+    return colors[category] || "bg-gray-100 text-gray-800";
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -141,39 +157,17 @@ const Blog = () => {
               Stay Informed with{" "}
               <span className="text-green-600">Latest Insights</span>
             </h1>
-            <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto mb-8">
               Get the latest market trends, farming tips, policy updates, and
               agricultural news.
             </p>
-
-            <div className="mt-8">
-              <button
-                onClick={handleAddBlog}
-                className="inline-flex items-center bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-              >
-                <svg
-                  className="w-5 h-5 mr-2"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-                Write New Article
-              </button>
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8 flex flex-col lg:flex-row gap-4">
-            <div className="relative flex-1">
+            <button
+              onClick={handleAddBlog}
+              className="inline-flex items-center bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+            >
               <svg
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400"
+                className="w-5 h-5 mr-2"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -182,23 +176,46 @@ const Blog = () => {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  d="M12 4v16m8-8H4"
                 />
               </svg>
-              <input
-                type="text"
-                placeholder="Search articles, topics, or authors..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-              />
-            </div>
+              Write New Article
+            </button>
+          </div>
 
-            <div className="lg:w-64">
+          {/* Filters */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="relative">
+                <svg
+                  className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400"
+
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Search articles..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                />
+              </div>
+
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+
               >
                 <option value="all">All Categories</option>
                 {categories.map((cat) => (
@@ -207,22 +224,24 @@ const Blog = () => {
                   </option>
                 ))}
               </select>
-            </div>
 
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="myBlogs"
-                checked={myBlogsOnly}
-                onChange={() => setMyBlogsOnly(!myBlogsOnly)}
-                className="h-4 w-4 text-green-600 border-gray-300 rounded"
-              />
-              <label
-                htmlFor="myBlogs"
-                className="text-gray-700 text-sm font-medium"
-              >
-                My Blogs
-              </label>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="myBlogs"
+                  checked={myBlogsOnly}
+                  onChange={() => setMyBlogsOnly(!myBlogsOnly)}
+                  className="h-4 w-4 text-green-600 border-gray-300 rounded"
+                />
+                <label
+                  htmlFor="myBlogs"
+                  className="text-gray-700 text-sm font-medium"
+                >
+                  My Blogs Only
+                </label>
+              </div>
+
             </div>
           </div>
 
@@ -234,11 +253,46 @@ const Blog = () => {
             </div>
           )}
 
-          {/* Blog Grid - Always visible, no conditional rendering */}
+
+          {/* Blog Grid */}
           {!loading && blogs.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
               {blogs.map((blog) => (
-                <BlogCard key={blog.id} blog={blog} onClick={handleBlogClick} />
+                <article
+                  key={blog.id}
+                  onClick={() => handleBlogClick(blog.id)}
+                  className="bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-lg transition-shadow cursor-pointer overflow-hidden"
+                >
+                  {blog.image_url && (
+                    <img
+                      src={blog.image_url}
+                      alt={blog.title}
+                      className="w-full h-48 object-cover"
+                    />
+                  )}
+                  <div className="p-6">
+                    <div className="mb-3">
+                      <span
+                        className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${getCategoryColor(
+                          blog.category
+                        )}`}
+                      >
+                        {blog.category}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-lg text-gray-900 mb-2 line-clamp-2">
+                      {blog.title}
+                    </h3>
+                    <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                      {blog.description}
+                    </p>
+                    <div className="flex items-center justify-between text-sm text-gray-500">
+                      <span>By {blog.blogger_name}</span>
+                      <span>{formatDate(blog.created_at)}</span>
+                    </div>
+                  </div>
+                </article>
+
               ))}
             </div>
           )}
@@ -310,7 +364,9 @@ const Blog = () => {
         </div>
       </main>
 
-      {/* Modals - Clean separation */}
+
+      {/* Add/Edit Blog Modal */}
+
       <AddBlog
         isOpen={showAddBlog}
         onClose={handleCloseAddBlog}
@@ -318,13 +374,6 @@ const Blog = () => {
         blogToEdit={blogToEdit}
       />
 
-      <BlogDetailsModal
-        isOpen={!!selectedBlog}
-        blog={selectedBlog}
-        onClose={handleCloseBlogDetails}
-        onEdit={handleEditBlog}
-        onDeleted={handleBlogDeleted}
-      />
 
       <Footer />
     </div>
