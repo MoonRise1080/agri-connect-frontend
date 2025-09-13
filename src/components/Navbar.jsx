@@ -91,9 +91,17 @@ export default function Navbar() {
               </Button>
             </>
           ) : (
-            <Button variant="default" onClick={handleLogout}>
-              Logout
-            </Button>
+            <>
+              <Link to="/profile">
+                <img 
+                  src="/image/user-avater.png" 
+                  className="h-10 w-10 rounded full border-2 border-green-600 hover:opacity-80 transition" 
+                />
+              </Link>
+              <Button variant="default" onClick={handleLogout}>
+                Logout
+              </Button>
+            </>
           )}
         </div>
       </div>

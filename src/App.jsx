@@ -4,6 +4,7 @@ import Signup from "./pages/Signup.jsx";
 import Produce from "./pages/Produce.jsx";
 import Blog from "./pages/Blog.jsx";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import UserProfile from "./pages/UserProfile.jsx";
 
 function App() {
   return (
@@ -14,6 +15,9 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/produce" element={<Produce />} />
         <Route path="/blog" element={<Blog />} />
+
+        {/* User Profile */}
+        <Route path="/profile" element={<UserProfile />} />
       </Routes>
     </BrowserRouter>
   );
