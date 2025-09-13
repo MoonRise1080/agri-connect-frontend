@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import FeatureCard from "../components/AI_Consultation/FeatureCard";
 import { Badge, Origami, Camera, Fish } from "lucide-react";
 import Button from "../components/Button";
 import ConsultationList from "../components/AI_Consultation/ConsultationList";
+import NewConsultation from "../components/AI_Consultation/NewConsultation";
 //import { CheckCircle, Loader2 } from "lucide-react";
 
 
@@ -51,6 +52,8 @@ export const AI_Consultation = () => {
         high: "bg-red-100 text-red-700",
     };
 
+    const [isFormOpen, setIsFormOpen] = useState(false);
+
     return (
         <div className="flex flex-col items-center">
             <Navbar />
@@ -67,7 +70,10 @@ export const AI_Consultation = () => {
                                     Get instant expert advice powered by artificial intelligence
                                 </p>
                             </div>
-                            <Button to="/ai-consultation" variant="default">
+                            <Button
+                                variant="default"
+                                onClick={() => setIsFormOpen(true)}
+                            >
                                 New Consultation
                             </Button>
                         </div>
@@ -101,6 +107,10 @@ export const AI_Consultation = () => {
 
                     </div>
                 </div>
+                <NewConsultation
+                    isOpen={isFormOpen}
+                    onClose={() => setIsFormOpen(false)}
+                />
             </main>
             <Footer />
         </div>
