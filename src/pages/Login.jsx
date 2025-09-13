@@ -9,12 +9,19 @@ import axios from "axios";
 
 const base_url = import.meta.env.VITE_BASE_API;
 
+
 const Login = () => {
   const navigate = useNavigate();
-  const [form, setForm] = useState({
+
+  const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
+
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const [snackbar, setSnackbar] = useState({
     show: false,
@@ -22,14 +29,20 @@ const Login = () => {
     message: "",
   });
 
-  const [loading, setLoading] = useState(false);
+
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setSuccess("");
+    setLoading(true);
 
     if (!form.email.trim() || !form.password.trim()) {
       setSnackbar({
@@ -78,6 +91,7 @@ const Login = () => {
           err.response?.data?.message ||
           "Invalid email or password.",
       });
+
     } finally {
       setLoading(false);
     }
@@ -165,6 +179,7 @@ const Login = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
     </div>
   );
 };
