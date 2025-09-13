@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from "react";
+
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar.jsx";
 import Footer from "../components/Footer.jsx";
 import AddBlog from "../components/AddBlog.jsx";
 
+
 const Blog = () => {
   const [blogs, setBlogs] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+
   const [showAddBlog, setShowAddBlog] = useState(false);
   const [blogToEdit, setBlogToEdit] = useState(null);
 
@@ -19,11 +22,14 @@ const Blog = () => {
   const [totalPages, setTotalPages] = useState(1);
 
   const navigate = useNavigate();
+
   const base_url = import.meta.env.VITE_BASE_API;
   const API_BASE_URL = `${base_url}/api`;
   const userId = Number(localStorage.getItem("userId"));
 
+
   // Fetch functions
+
   const fetchBlogs = async (
     page = 1,
     search = "",
@@ -63,11 +69,14 @@ const Blog = () => {
     }
   };
 
+
   // Effects
+
   useEffect(() => {
     fetchBlogs();
     fetchCategories();
   }, []);
+
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -76,15 +85,18 @@ const Blog = () => {
     return () => clearTimeout(timeoutId);
   }, [searchTerm, selectedCategory, myBlogsOnly]);
 
+
   // Event handlers
   const handleBlogClick = (blogId) => {
     navigate(`/blog/${blogId}`);
+
   };
 
   const handleAddBlog = () => {
     setBlogToEdit(null);
     setShowAddBlog(true);
   };
+
 
   const handleCloseAddBlog = () => {
     setShowAddBlog(false);
@@ -94,6 +106,7 @@ const Blog = () => {
   const refreshBlogs = () => {
     fetchBlogs(currentPage, searchTerm, selectedCategory, myBlogsOnly);
     fetchCategories();
+
   };
 
   const handleBlogAdded = () => {
@@ -101,10 +114,12 @@ const Blog = () => {
     handleCloseAddBlog();
   };
 
+
   const handlePageChange = (page) => {
     fetchBlogs(page, searchTerm, selectedCategory, myBlogsOnly);
     window.scrollTo(0, 0);
   };
+
 
   // Utility functions
   const getCategoryColor = (category) => {
@@ -126,6 +141,7 @@ const Blog = () => {
     });
   };
 
+
   return (
     <div className="flex flex-col min-h-screen">
       <Navbar />
@@ -141,6 +157,7 @@ const Blog = () => {
               Stay Informed with{" "}
               <span className="text-green-600">Latest Insights</span>
             </h1>
+
             <p className="text-lg text-gray-600 max-w-3xl mx-auto mb-8">
               Get the latest market trends, farming tips, policy updates, and
               agricultural news.
@@ -172,6 +189,7 @@ const Blog = () => {
               <div className="relative">
                 <svg
                   className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400"
+
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -180,6 +198,7 @@ const Blog = () => {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
+
                     d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                   />
                 </svg>
@@ -196,6 +215,7 @@ const Blog = () => {
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+
               >
                 <option value="all">All Categories</option>
                 {categories.map((cat) => (
@@ -204,6 +224,7 @@ const Blog = () => {
                   </option>
                 ))}
               </select>
+
 
               <div className="flex items-center gap-2">
                 <input
@@ -220,6 +241,7 @@ const Blog = () => {
                   My Blogs Only
                 </label>
               </div>
+
             </div>
           </div>
 
@@ -230,6 +252,7 @@ const Blog = () => {
               <p className="mt-4 text-gray-600">Loading articles...</p>
             </div>
           )}
+
 
           {/* Blog Grid */}
           {!loading && blogs.length > 0 && (
@@ -269,6 +292,7 @@ const Blog = () => {
                     </div>
                   </div>
                 </article>
+
               ))}
             </div>
           )}
@@ -340,13 +364,16 @@ const Blog = () => {
         </div>
       </main>
 
+
       {/* Add/Edit Blog Modal */}
+
       <AddBlog
         isOpen={showAddBlog}
         onClose={handleCloseAddBlog}
         onBlogAdded={handleBlogAdded}
         blogToEdit={blogToEdit}
       />
+
 
       <Footer />
     </div>
