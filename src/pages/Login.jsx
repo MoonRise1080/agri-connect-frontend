@@ -9,7 +9,6 @@ import axios from "axios";
 
 const base_url = import.meta.env.VITE_BASE_API;
 
-
 const Login = () => {
   const navigate = useNavigate();
 
@@ -17,7 +16,6 @@ const Login = () => {
     email: "",
     password: "",
   });
-
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -28,8 +26,6 @@ const Login = () => {
     header: "",
     message: "",
   });
-
-
 
   const handleChange = (e) => {
     setFormData({
@@ -44,7 +40,7 @@ const Login = () => {
     setSuccess("");
     setLoading(true);
 
-    if (!form.email.trim() || !form.password.trim()) {
+    if (!formData.email.trim() || !formData.password.trim()) {
       setSnackbar({
         show: true,
         header: "Input Error",
@@ -59,8 +55,8 @@ const Login = () => {
       const res = await axios.post(
         `${base_url}/api/login`,
         {
-          email: form.email.trim(),
-          password: form.password.trim(),
+          email: formData.email.trim(),
+          password: formData.password.trim(),
         },
         { withCredentials: true }
       );
@@ -91,7 +87,6 @@ const Login = () => {
           err.response?.data?.message ||
           "Invalid email or password.",
       });
-
     } finally {
       setLoading(false);
     }
@@ -128,7 +123,7 @@ const Login = () => {
                 label="Email"
                 type="email"
                 name="email"
-                value={form.email}
+                value={formData.email}
                 onChange={handleChange}
                 required
                 icon={Mail}
@@ -138,7 +133,7 @@ const Login = () => {
                 label="Password"
                 type="password"
                 name="password"
-                value={form.password}
+                value={formData.password}
                 onChange={handleChange}
                 required
                 icon={Lock}
@@ -179,7 +174,6 @@ const Login = () => {
           </motion.div>
         )}
       </AnimatePresence>
-
     </div>
   );
 };
