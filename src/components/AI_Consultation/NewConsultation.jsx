@@ -58,15 +58,11 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
           formDataToSend.append("image", formData.image);
         }
 
-        await axios.post(
-          "http://127.0.0.1:8000/api/consultations",
-          formDataToSend,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
-          }
-        );
+        await axios.post("http://127.0.0.1:8000/api/consultations/generate", {
+          cropType: formData.cropType,
+          issueType: formData.issueType,
+          problemDescription: formData.problemDescription,
+        });
 
         if (onSuccess) onSuccess(); // ✅ refresh list in parent
         alert("Consultation submitted successfully!");
