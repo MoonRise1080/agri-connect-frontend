@@ -1,6 +1,7 @@
 ## Project Title: AgriConnect - A Farmer-to-Market Smart Platform
 
 ### WakaTime Badges:
+
 20220204030 Ifti Bin Islam Mahin:
 [![wakatime](https://wakatime.com/badge/user/39d763b5-f8e6-493a-a90e-eb3b84fb5534/project/e50c24dd-8081-4c32-b111-0c554ff19863.svg)](https://wakatime.com/badge/user/39d763b5-f8e6-493a-a90e-eb3b84fb5534/project/e50c24dd-8081-4c32-b111-0c554ff19863)
 
@@ -80,6 +81,3 @@ The technology stack used for developing AgriConnect includes the following comp
 - ORM: Eloquent ORM.
 - Containerization: Docker.
 - Project Tracking: Jira.
-
-
-
