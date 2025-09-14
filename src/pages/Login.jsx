@@ -9,6 +9,7 @@ import axios from "axios";
 
 const base_url = import.meta.env.VITE_BASE_API;
 
+
 const Login = () => {
   const navigate = useNavigate();
 
@@ -16,6 +17,7 @@ const Login = () => {
     email: "",
     password: "",
   });
+
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -26,6 +28,7 @@ const Login = () => {
     header: "",
     message: "",
   });
+
 
   const handleChange = (e) => {
     setFormData({
@@ -87,6 +90,7 @@ const Login = () => {
           err.response?.data?.message ||
           "Invalid email or password.",
       });
+
     } finally {
       setLoading(false);
     }
@@ -174,6 +178,7 @@ const Login = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
     </div>
   );
 };
