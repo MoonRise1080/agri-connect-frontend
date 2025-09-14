@@ -42,45 +42,42 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
     }));
   };
 
-  const handleSubmit = (e) => {
-    const handleSubmit = async (e) => {
-      e.preventDefault();
+  // ✅ Fixed: only one async handleSubmit
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-      try {
-        const formDataToSend = new FormData();
-        formDataToSend.append("cropType", formData.cropType);
-        formDataToSend.append("issueType", formData.issueType);
-        formDataToSend.append(
-          "problemDescription",
-          formData.problemDescription
-        );
-        if (formData.image) {
-          formDataToSend.append("image", formData.image);
-        }
-
-        await axios.post("http://127.0.0.1:8000/api/consultations/generate", {
+    try {
+      // send JSON request (Laravel generate expects JSON, not FormData)
+      await axios.post(
+        "http://127.0.0.1:8000/api/consultations/generate",
+        {
           cropType: formData.cropType,
           issueType: formData.issueType,
           problemDescription: formData.problemDescription,
-        });
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
 
-        if (onSuccess) onSuccess(); // ✅ refresh list in parent
-        alert("Consultation submitted successfully!");
+      if (onSuccess) onSuccess(); // refresh list in parent
+      alert("Consultation submitted successfully!");
 
-        // Reset state
-        setFormData({
-          cropType: "",
-          issueType: "",
-          problemDescription: "",
-          image: null,
-        });
-        setImagePreview(null);
-        onClose();
-      } catch (err) {
-        console.error("Failed to submit consultation:", err);
-        alert("Something went wrong while submitting!");
-      }
-    };
+      // Reset state
+      setFormData({
+        cropType: "",
+        issueType: "",
+        problemDescription: "",
+        image: null,
+      });
+      setImagePreview(null);
+      onClose();
+    } catch (err) {
+      console.error("❌ Failed to submit consultation:", err);
+      alert("Something went wrong while submitting!");
+    }
   };
 
   const handleCancel = () => {
@@ -108,11 +105,7 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
 
   // prevent background scroll when modal is open
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
+    document.body.style.overflow = isOpen ? "hidden" : "auto";
   }, [isOpen]);
 
   if (!isOpen) return null;
