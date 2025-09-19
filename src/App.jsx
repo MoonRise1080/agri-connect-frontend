@@ -7,6 +7,7 @@ import BlogDetails from "./pages/BlogDetails.jsx";
 import Blog from "./pages/Blog.jsx";
 
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import UserProfile from "./pages/UserProfile.jsx";
 
 function App() {
   return (
@@ -18,7 +19,13 @@ function App() {
         <Route path="/produce" element={<Produce />} />
         <Route path="/ai-consultation" element={<AI_Consultation />} />
         <Route path="/blog" element={<Blog />} />
+
+
+        {/* User Profile */}
+        <Route path="/profile" element={<UserProfile />} />
+
         <Route path="/blog/:id" element={<BlogDetails />} />
+
       </Routes>
     </BrowserRouter>
   );

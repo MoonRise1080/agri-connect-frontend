@@ -13,22 +13,54 @@ export const AI_Consultation = () => {
   const [consultations, setConsultations] = useState([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const BASE_URL = import.meta.env.VITE_BASE_API;
+  const token = localStorage.getItem("token");
+
+
   // Fetch consultation history from backend
   const fetchConsultations = async () => {
     try {
-      const res = await axios.get("http://127.0.0.1:8000/api/consultations");
+
+      setLoading(true);
+      setError(null);
+
+      if (!token) throw new Error("User is not authenticated");
+
+      const res = await axios.get(`${BASE_URL}/api/consultations`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const dataArray = Array.isArray(res.data) ? res.data : [];
       // Map backend fields to what ConsultationList expects
-      const mapped = res.data.map((c) => ({
+      const mapped = dataArray.map((c) => ({
         id: c.id,
-        type: c.issue_type, // must match the 'type' field in ConsultationList
+        issue_type: c.issue_type, // keep original key
         title: c.title || "Untitled",
-        description: c.problem_description,
+        problem_description: c.problem_description,
         recommendation: c.recommendation,
-        date: c.created_at,
+        created_at: c.created_at, // keep original key
       }));
       setConsultations(mapped);
+      console.log("Backend response:", res.data);
     } catch (err) {
       console.error("Failed to fetch consultations:", err);
+
+      if (err.response) {
+        // Backend returned an error
+        if (err.response.status === 401) {
+          setError("Unauthorized: Please log in.");
+        } else {
+          setError(`Server Error: ${err.response.status}`);
+        }
+      } else {
+        // Network or other error
+        setError(err.message);
+      }
+    } finally {
+      setLoading(false);
+
     }
   };
 
