@@ -7,13 +7,17 @@ const ConsultationList = ({ consultations }) => {
   // Filter consultations based on selected filter
   const filteredConsultations = consultations.filter((consultation) => {
     if (filter === "all") return true;
+
     return consultation.issue_type.toLowerCase() === filter;
+
   });
 
   // Sort consultations
   const sortedConsultations = [...filteredConsultations].sort((a, b) => {
     if (sortBy === "date") {
+
       return new Date(b.created_at) - new Date(a.created_at);
+
     }
     return 0;
   });
@@ -60,6 +64,7 @@ const ConsultationList = ({ consultations }) => {
             className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="date">Sort by Date</option>
+
           </select>
         </div>
       </div>
@@ -84,18 +89,22 @@ const ConsultationList = ({ consultations }) => {
                 <div className="flex flex-wrap gap-2">
                   <span
                     className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeColor(
+
                       consultation.issue_type
                     )}`}
                   >
                     {consultation.issue_type}
+
                   </span>
                 </div>
               </div>
 
               {/* Description */}
+
               <p className="text-gray-600 mb-4">
                 {consultation.problem_description}
               </p>
+
 
               {/* Recommendation */}
               {consultation.recommendation && (
@@ -112,7 +121,9 @@ const ConsultationList = ({ consultations }) => {
               {/* Footer */}
               <div className="flex justify-between items-center pt-4 border-t border-gray-200">
                 <span className="text-sm text-gray-500">
+
                   Date: {new Date(consultation.created_at).toLocaleDateString()}
+
                 </span>
               </div>
             </div>

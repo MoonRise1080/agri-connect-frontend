@@ -12,15 +12,18 @@ import NewConsultation from "../components/AI_Consultation/NewConsultation";
 export const AI_Consultation = () => {
   const [consultations, setConsultations] = useState([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const BASE_URL = import.meta.env.VITE_BASE_API;
   const token = localStorage.getItem("token");
 
+
   // Fetch consultation history from backend
   const fetchConsultations = async () => {
     try {
+
       setLoading(true);
       setError(null);
 
@@ -57,6 +60,7 @@ export const AI_Consultation = () => {
       }
     } finally {
       setLoading(false);
+
     }
   };
 
