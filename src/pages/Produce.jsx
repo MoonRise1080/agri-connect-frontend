@@ -20,6 +20,7 @@ export default function Produce() {
   const [hasMore, setHasMore] = useState(true);
   const [viewMode, setViewMode] = useState("grid");
   const [searchQuery, setSearchQuery] = useState("");
+  const base_url = import.meta.env.VITE_BASE_API;
 
   const [filters, setFilters] = useState({
     category: "all",
@@ -51,17 +52,14 @@ export default function Produce() {
 
       setLoading(true);
       try {
-        const response = await axios.get(
-          "http://localhost:8000/api/produces/",
-          {
-            params: {
-              page: filters.page,
-              limit: filters.limit,
-              ...(filters.category !== "all" && { category: filters.category }),
-              ...(filters.search && { search: filters.search }),
-            },
-          }
-        );
+        const response = await axios.get(`${base_url}/api/produces/`, {
+          params: {
+            page: filters.page,
+            limit: filters.limit,
+            ...(filters.category !== "all" && { category: filters.category }),
+            ...(filters.search && { search: filters.search }),
+          },
+        });
 
         // Access the produces array inside `data`
         const producesData = Array.isArray(response.data.data)
