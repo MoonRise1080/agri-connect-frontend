@@ -81,3 +81,4 @@ The technology stack used for developing AgriConnect includes the following comp
 - ORM: Eloquent ORM.
 - Containerization: Docker.
 - Project Tracking: Jira.
+
