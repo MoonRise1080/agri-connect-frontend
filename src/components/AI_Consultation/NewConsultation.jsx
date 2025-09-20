@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 
 const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
+  const base_url = import.meta.env.VITE_BASE_API;
   const [formData, setFormData] = useState({
     cropType: "",
     issueType: "",
@@ -49,7 +50,7 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
     try {
       // send JSON request (Laravel generate expects JSON, not FormData)
       await axios.post(
-        "http://127.0.0.1:8000/api/consultations/generate",
+        `${base_url}/api/consultations/generate`,
         {
           cropType: formData.cropType,
           issueType: formData.issueType,

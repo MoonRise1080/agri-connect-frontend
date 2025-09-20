@@ -182,12 +182,14 @@ export function ListProduceDialog() {
       formDataToSend.append("location", formData.location);
       formDataToSend.append("harvest_date", formData.harvestDate);
 
+      const base_url = import.meta.env.VITE_BASE_API;
+
       images.forEach((img) => {
         formDataToSend.append("images[]", img.file);
       });
 
       const token = localStorage.getItem("token");
-      await axios.post("http://localhost:8000/api/produces", formDataToSend, {
+      await axios.post(`${base_url}/api/produces`, formDataToSend, {
         headers: {
           "Content-Type": "multipart/form-data",
           Authorization: `Bearer ${token}`,
