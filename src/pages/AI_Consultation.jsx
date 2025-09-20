@@ -19,9 +19,11 @@ export const AI_Consultation = () => {
   const BASE_URL = import.meta.env.VITE_BASE_API;
   const token = localStorage.getItem("token");
 
+
   // Fetch consultation history from backend
   const fetchConsultations = async () => {
     try {
+
       setLoading(true);
       setError(null);
 
@@ -58,6 +60,7 @@ export const AI_Consultation = () => {
       }
     } finally {
       setLoading(false);
+
     }
   };
 
@@ -114,7 +117,9 @@ export const AI_Consultation = () => {
         <NewConsultation
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
+
           onSuccess={fetchConsultations} // ✅ fixed: matches NewConsultation
+
         />
       </main>
       <Footer />

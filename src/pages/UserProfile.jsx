@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { MapPin, Mail, IdCard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -10,10 +11,12 @@ import Button from "../components/Button.jsx";
 const base_url = import.meta.env.VITE_BASE_API || "";
 const API_BASE_URL = `${base_url}/api`;
 
+
 export default function UserProfile() {
   const [user, setUser] = useState({
     name: "",
     email: "",
+
     nid: "",
     location: "",
   });
@@ -64,11 +67,13 @@ export default function UserProfile() {
       console.error("Failed to update profile:", err);
     } finally {
       setLoading(false);
+
     }
   };
 
   return (
     <div className="min-h-screen bg-green-50">
+
       <Navbar />
 
       <main className="max-w-6xl mx-auto py-12 px-6 space-y-12 bg-gradient-to-br from-blue-50 to-green-50">
@@ -178,6 +183,7 @@ export default function UserProfile() {
         </div>
       </main>
       <Footer />
+
     </div>
   );
 }
