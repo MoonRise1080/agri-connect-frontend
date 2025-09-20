@@ -8,6 +8,7 @@ import Blog from "./pages/Blog.jsx";
 
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import UserProfile from "./pages/UserProfile.jsx";
+import Equipment from "./pages/Equipment.jsx";
 
 function App() {
   return (
@@ -19,13 +20,12 @@ function App() {
         <Route path="/produce" element={<Produce />} />
         <Route path="/ai-consultation" element={<AI_Consultation />} />
         <Route path="/blog" element={<Blog />} />
-
+        <Route path="/equipment" element={<Equipment />} />
 
         {/* User Profile */}
         <Route path="/profile" element={<UserProfile />} />
 
         <Route path="/blog/:id" element={<BlogDetails />} />
-
       </Routes>
     </BrowserRouter>
   );

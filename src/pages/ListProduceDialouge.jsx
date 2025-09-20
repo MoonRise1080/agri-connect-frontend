@@ -209,6 +209,7 @@ export function ListProduceDialog() {
         harvestDate: "",
       });
       setImages([]);
+      window.location.href = window.location.href;
     } catch (error) {
       console.error("API Error:", error.response?.data || error);
       const msg = error.response?.data?.error || "Failed to list produce";
