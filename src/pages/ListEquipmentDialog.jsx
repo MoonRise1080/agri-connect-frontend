@@ -173,9 +173,9 @@ export function ListEquipmentDialog() {
       images.forEach((img) => {
         formDataToSend.append("images[]", img.file);
       });
-
+      const base_url = import.meta.env.VITE_BASE_API;
       const token = localStorage.getItem("token");
-      await axios.post("http://localhost:8000/api/equipment", formDataToSend, {
+      await axios.post(`${base_url}/api/equipment`, formDataToSend, {
         headers: {
           "Content-Type": "multipart/form-data",
           Authorization: `Bearer ${token}`,
