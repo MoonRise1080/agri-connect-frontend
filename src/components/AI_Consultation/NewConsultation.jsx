@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
 
+
+
 import axios from "axios";
 
 const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
   const base_url = import.meta.env.VITE_BASE_API;
+
   const [formData, setFormData] = useState({
     cropType: "",
     issueType: "",
@@ -12,6 +15,9 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
   });
 
   const [imagePreview, setImagePreview] = useState(null);
+
+  const [loading, setLoading] = useState(false); // ✅ loading state
+
 
   const cropOptions = [
     "Wheat",
@@ -43,6 +49,7 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
     }));
   };
 
+
   // ✅ Fixed: only one async handleSubmit
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -51,6 +58,7 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
       // send JSON request (Laravel generate expects JSON, not FormData)
       await axios.post(
         `${base_url}/api/consultations/generate`,
+
         {
           cropType: formData.cropType,
           issueType: formData.issueType,
@@ -63,10 +71,12 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
         }
       );
 
+
       if (onSuccess) onSuccess(); // refresh list in parent
       alert("Consultation submitted successfully!");
 
       // Reset state
+
       setFormData({
         cropType: "",
         issueType: "",
@@ -78,6 +88,10 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
     } catch (err) {
       console.error("❌ Failed to submit consultation:", err);
       alert("Something went wrong while submitting!");
+
+    } finally {
+      setLoading(false); // ✅ stop loading
+
     }
   };
 
@@ -104,7 +118,7 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
     }
   };
 
-  // prevent background scroll when modal is open
+
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "auto";
   }, [isOpen]);
@@ -231,15 +245,25 @@ const NewConsultation = ({ isOpen, onClose, onSuccess }) => {
               type="button"
               onClick={handleCancel}
               className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-100 transition-colors"
+
+              disabled={loading} // ✅ disable while loading
+
             >
               Cancel
             </button>
 
             <button
               type="submit"
-              className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
+
+              className={`px-6 py-2 rounded-md text-white transition-colors ${
+                loading
+                  ? "bg-green-400 cursor-not-allowed"
+                  : "bg-green-600 hover:bg-green-700"
+              }`}
+              disabled={loading} // ✅ disable while loading
             >
-              Submit for Analysis
+              {loading ? "Submitting..." : "Submit for Analysis"}
+
             </button>
           </div>
         </form>

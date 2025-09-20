@@ -182,14 +182,18 @@ export function ListProduceDialog() {
       formDataToSend.append("location", formData.location);
       formDataToSend.append("harvest_date", formData.harvestDate);
 
+
       const base_url = import.meta.env.VITE_BASE_API;
+
 
       images.forEach((img) => {
         formDataToSend.append("images[]", img.file);
       });
 
       const token = localStorage.getItem("token");
+
       await axios.post(`${base_url}/api/produces`, formDataToSend, {
+
         headers: {
           "Content-Type": "multipart/form-data",
           Authorization: `Bearer ${token}`,
@@ -211,6 +215,9 @@ export function ListProduceDialog() {
         harvestDate: "",
       });
       setImages([]);
+
+      window.location.href = window.location.href;
+
     } catch (error) {
       console.error("API Error:", error.response?.data || error);
       const msg = error.response?.data?.error || "Failed to list produce";

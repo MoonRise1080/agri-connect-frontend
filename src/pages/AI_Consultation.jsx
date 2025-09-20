@@ -117,7 +117,9 @@ export const AI_Consultation = () => {
         <NewConsultation
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
-          onConsultationAdded={fetchConsultations}
+
+          onSuccess={fetchConsultations} // ✅ fixed: matches NewConsultation
+
         />
       </main>
       <Footer />
