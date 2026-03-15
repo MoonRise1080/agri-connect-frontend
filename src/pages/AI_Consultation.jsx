@@ -456,6 +456,13 @@ export const AI_Consultation = () => {
             </div>
           )}
         </div>
+        <NewConsultation
+          isOpen={isFormOpen}
+          onClose={() => setIsFormOpen(false)}
+
+          onSuccess={fetchConsultations} // ✅ fixed: matches NewConsultation
+
+        />
       </main>
 
       <Footer />
