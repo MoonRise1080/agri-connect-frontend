@@ -47,44 +47,46 @@ export default function Produce() {
   };
 
   const fetchProduces = useCallback(
-    async (reset = false) => {
-      if (loading) return;
+  async (reset = false) => {
+    if (loading) return;
 
-      setLoading(true);
-      try {
-        const response = await axios.get(`${base_url}/api/produces/`, {
-          params: {
-            page: filters.page,
-            limit: filters.limit,
-            ...(filters.category !== "all" && { category: filters.category }),
-            ...(filters.search && { search: filters.search }),
-          },
-        });
+    setLoading(true);
+    try {
+      const pageToFetch = reset ? 1 : filters.page;
 
-        // Access the produces array inside `data`
-        const producesData = Array.isArray(response.data.data)
-          ? response.data.data
-          : [];
+      const response = await axios.get(`${base_url}/api/produces/`, {
+        params: {
+          page: pageToFetch,
+          limit: filters.limit,
+          ...(filters.category !== "all" && { category: filters.category }),
+          ...(filters.search && { search: filters.search }),
+        },
+      });
 
-        if (reset) {
-          setProduces(producesData);
-          setFilters((prev) => ({ ...prev, page: 1 }));
-        } else {
-          setProduces((prev) => [...prev, ...producesData]);
-        }
+      const producesData = Array.isArray(response.data.data)
+        ? response.data.data
+        : [];
 
-        // Pagination info
-        const { current_page, last_page } = response.data.pagination || {};
-        setHasMore(current_page < last_page);
-      } catch (error) {
-        console.error("Error fetching produces:", error);
-        showSnackbar("Error", "Failed to load produces. Please try again.");
-      } finally {
-        setLoading(false);
+      if (reset) {
+        setProduces(producesData);
+        setFilters((prev) => ({ ...prev, page: 2 })); // next page for future pagination
+      } else {
+        setProduces((prev) => [...prev, ...producesData]);
+        setFilters((prev) => ({ ...prev, page: prev.page + 1 }));
       }
-    },
-    [filters, loading]
-  );
+
+      const { current_page, last_page } = response.data.pagination || {};
+      setHasMore(current_page < last_page);
+    } catch (error) {
+      console.error("Error fetching produces:", error);
+      showSnackbar("Error", "Failed to load produces. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  },
+  [filters, loading]
+);
+
 
   useEffect(() => {
     fetchProduces(true);
@@ -157,7 +159,7 @@ export default function Produce() {
             </div>
             <Dialog.Root>
               <Dialog.Trigger asChild></Dialog.Trigger>
-              <ListProduceDialog />
+              <ListProduceDialog onListed={() => fetchProduces(true)} />
             </Dialog.Root>
           </div>
         </div>

@@ -10,7 +10,7 @@ import axios from "axios";
 const UNITS = ["kg", "grams", "pieces", "bunches", "liters"];
 const CATEGORIES = ["fruits", "vegetables", "grains", "herbs", "dairy", "meat"];
 
-export function ListProduceDialog() {
+export function ListProduceDialog({onListed}) {
   const [open, setOpen] = useState(false);
   const [errors, setErrors] = useState({});
   const [showSnackbar, setShowSnackbar] = useState(false);
