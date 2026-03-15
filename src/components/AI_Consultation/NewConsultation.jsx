@@ -1,7 +1,4 @@
 import { useState, useEffect } from "react";
-
-
-
 import axios from "axios";
 import {
   X,
@@ -83,86 +80,43 @@ export default function NewConsultation({ isOpen, onClose, onSuccess }) {
     setImage({ file, preview: URL.createObjectURL(file) });
   };
 
-  const [imagePreview, setImagePreview] = useState(null);
-
-  const [loading, setLoading] = useState(false); // ✅ loading state
-
-
-  const cropOptions = [
-    "Wheat",
-    "Corn",
-    "Rice",
-    "Soybeans",
-    "Cotton",
-    "Potatoes",
-    "Tomatoes",
-    "Apples",
-    "Grapes",
-    "Other",
-  ];
-
-  const issueOptions = [
-    "Pest infestation",
-    "Disease",
-    "Nutrient deficiency",
-    "Water issues",
-    "Weather damage",
-    "Growth abnormalities",
-    "Other",
-  ];
-
-  const handleInputChange = (field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+  const removeImage = () => {
+    if (image) URL.revokeObjectURL(image.preview);
+    setImage(null);
   };
 
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) setImageFile(file);
+  };
 
-  // ✅ Fixed: only one async handleSubmit
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      // send JSON request (Laravel generate expects JSON, not FormData)
-      await axios.post(
-        `${base_url}/api/consultations/generate`,
+      const payload = new FormData();
+      payload.append("cropType", formData.cropType);
+      payload.append("issueType", formData.issueType);
+      payload.append("problemDescription", formData.problemDescription);
+      if (image) payload.append("image", image.file);
 
-        {
-          cropType: formData.cropType,
-          issueType: formData.issueType,
-          problemDescription: formData.problemDescription,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-
-
-      if (onSuccess) onSuccess(); // refresh list in parent
-      alert("Consultation submitted successfully!");
-
-      // Reset state
-
-      setFormData({
-        cropType: "",
-        issueType: "",
-        problemDescription: "",
-        image: null,
+      await axios.post(`${base_url}/api/consultations/generate`, payload, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
 
       if (onSuccess) onSuccess();
       handleClose();
     } catch (err) {
-      console.error("❌ Failed to submit consultation:", err);
-      alert("Something went wrong while submitting!");
-
+      console.error("Failed to submit consultation:", err);
+      alert(
+        err.response?.data?.message ||
+          "Something went wrong. Please try again.",
+      );
     } finally {
-      setLoading(false); // ✅ stop loading
-
+      setLoading(false);
     }
   };
 
@@ -172,25 +126,6 @@ export default function NewConsultation({ isOpen, onClose, onSuccess }) {
     setImage(null);
     onClose();
   };
-
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result);
-        handleInputChange("image", file);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-
-  useEffect(() => {
-    document.body.style.overflow = isOpen ? "hidden" : "auto";
-  }, [isOpen]);
-
-  if (!isOpen) return null;
 
   return (
     <div
@@ -269,12 +204,12 @@ export default function NewConsultation({ isOpen, onClose, onSuccess }) {
                     type="button"
                     onClick={() => handleInput("issueType", value)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full
-                                      text-xs font-medium border transition-all
-                                      ${
-                                        active
-                                          ? "bg-green-600 text-white border-green-600"
-                                          : "bg-white text-gray-600 border-gray-200 hover:border-green-400"
-                                      }`}
+                                text-xs font-medium border transition-all
+                                ${
+                                  active
+                                    ? "bg-green-600 text-white border-green-600"
+                                    : "bg-white text-gray-600 border-gray-200 hover:border-green-400"
+                                }`}
                   >
                     <Icon size={12} /> {label}
                   </button>
@@ -327,7 +262,11 @@ export default function NewConsultation({ isOpen, onClose, onSuccess }) {
                 }}
                 onDragLeave={() => setDragOver(false)}
                 className={`border-2 border-dashed rounded-xl p-5 text-center transition-colors
-                            ${dragOver ? "border-green-400 bg-green-50" : "border-gray-200 hover:border-green-300 bg-gray-50"}`}
+                            ${
+                              dragOver
+                                ? "border-green-400 bg-green-50"
+                                : "border-gray-200 hover:border-green-300 bg-gray-50"
+                            }`}
               >
                 <Upload size={22} className="mx-auto mb-2 text-gray-400" />
                 <p className="text-sm text-gray-500">
@@ -357,7 +296,7 @@ export default function NewConsultation({ isOpen, onClose, onSuccess }) {
                   type="button"
                   onClick={removeImage}
                   className="absolute top-2 right-2 bg-black/60 text-white rounded-full p-1
-                                   hover:bg-black/80 transition-colors"
+                             hover:bg-black/80 transition-colors"
                 >
                   <Trash2 size={13} />
                 </button>
@@ -369,26 +308,52 @@ export default function NewConsultation({ isOpen, onClose, onSuccess }) {
           <div className="flex gap-3 pt-1">
             <button
               type="button"
-              onClick={handleCancel}
-              className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-100 transition-colors"
-
-              disabled={loading} // ✅ disable while loading
-
+              onClick={handleClose}
+              disabled={loading}
+              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm
+                         font-medium text-gray-700 hover:bg-gray-50 transition-colors
+                         disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-
-              className={`px-6 py-2 rounded-md text-white transition-colors ${
-                loading
-                  ? "bg-green-400 cursor-not-allowed"
-                  : "bg-green-600 hover:bg-green-700"
-              }`}
-              disabled={loading} // ✅ disable while loading
+              disabled={loading}
+              className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white
+                         transition-all disabled:opacity-60 disabled:cursor-not-allowed
+                         flex items-center justify-center gap-2"
+              style={{
+                background: loading
+                  ? "#86efac"
+                  : "linear-gradient(135deg, #166534, #15803d)",
+              }}
             >
-              {loading ? "Submitting..." : "Submit for Analysis"}
-
+              {loading ? (
+                <>
+                  <svg
+                    className="animate-spin h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
+                  </svg>
+                  Analyzing...
+                </>
+              ) : (
+                "Submit for Analysis"
+              )}
             </button>
           </div>
         </form>
