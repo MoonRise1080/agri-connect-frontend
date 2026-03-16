@@ -9,6 +9,7 @@ import Blog from "./pages/Blog.jsx";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import UserProfile from "./pages/UserProfile.jsx";
 import Equipment from "./pages/Equipment.jsx";
+import ProduceDetails from "./pages/ProduceDetails";
 
 
 function App() {
@@ -29,6 +30,10 @@ function App() {
         <Route path="/profile" element={<UserProfile />} />
 
         <Route path="/blog/:id" element={<BlogDetails />} />
+
+        {/*productDetails*/}
+        <Route path="/produce/:id" element={<ProduceDetails />} />
+
 
       </Routes>
     </BrowserRouter>
