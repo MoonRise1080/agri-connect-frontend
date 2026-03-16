@@ -10,6 +10,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import UserProfile from "./pages/UserProfile.jsx";
 import Equipment from "./pages/Equipment.jsx";
 import ProduceDetails from "./pages/ProduceDetails";
+import Checkout from "./pages/Checkout.jsx";
 
 
 function App() {
@@ -34,6 +35,8 @@ function App() {
         {/*productDetails*/}
         <Route path="/produce/:id" element={<ProduceDetails />} />
 
+        {/*checkout*/}
+        <Route path="/checkout" element={<Checkout />} />
 
       </Routes>
     </BrowserRouter>

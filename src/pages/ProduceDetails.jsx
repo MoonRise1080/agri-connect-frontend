@@ -1,13 +1,16 @@
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Navbar from "../components/Navbar";
 
 export default function ProduceDetails() {
+
   const { id } = useParams();
+  const navigate = useNavigate();
 
   const [produce, setProduce] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [quantity, setQuantity] = useState(1);
 
   const base_url = import.meta.env.VITE_BASE_API;
 
@@ -26,10 +29,50 @@ export default function ProduceDetails() {
     fetchProduce();
   }, [id]);
 
+  // ADD TO CART
+  const addToCart = async () => {
+    try {
+
+      const token = localStorage.getItem("token");
+
+      await axios.post(
+        `${base_url}/api/cart/add`,
+        {
+          produce_id: produce.id,
+          quantity: quantity
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      alert("Added to cart");
+
+    } catch (err) {
+      console.error(err);
+      alert("Failed to add to cart");
+    }
+  };
+
+  // BUY NOW
+  const buyNow = () => {
+
+    navigate("/checkout", {
+      state: {
+        produce: produce,
+        quantity: quantity
+      }
+    });
+
+  };
+
   if (!produce) return <div className="p-10">Loading...</div>;
 
   return (
     <div className="bg-white min-h-screen">
+
       <Navbar />
 
       <div className="max-w-7xl mx-auto px-6 py-10 grid grid-cols-1 lg:grid-cols-2 gap-10">
@@ -56,6 +99,7 @@ export default function ProduceDetails() {
               className="w-full h-[500px] object-cover rounded-xl"
             />
           </div>
+
         </div>
 
         {/* DETAILS SECTION */}
@@ -97,21 +141,56 @@ export default function ProduceDetails() {
 
           </div>
 
+          {/* QUANTITY SELECTOR */}
+          <div className="flex items-center gap-4 pt-4">
+
+            <span className="font-semibold">Quantity</span>
+
+            <div className="flex items-center border rounded-lg">
+
+              <button
+                onClick={() => quantity > 1 && setQuantity(quantity - 1)}
+                className="px-4 py-2 hover:bg-gray-100"
+              >
+                -
+              </button>
+
+              <span className="px-6">{quantity}</span>
+
+              <button
+                onClick={() => setQuantity(quantity + 1)}
+                className="px-4 py-2 hover:bg-gray-100"
+              >
+                +
+              </button>
+
+            </div>
+
+          </div>
+
           {/* BUY SECTION */}
           <div className="flex gap-4 pt-4">
 
-            <button className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700">
+            <button
+              onClick={addToCart}
+              className="border border-gray-800 px-6 py-3 rounded-lg hover:bg-gray-100 flex-1"
+            >
+              Add to Cart
+            </button>
+
+            <button
+              onClick={buyNow}
+              className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 flex-1"
+            >
               Buy Now
             </button>
 
-            <button className="border px-6 py-3 rounded-lg hover:bg-gray-100">
-              Contact Farmer
-            </button>
-
           </div>
+
         </div>
 
       </div>
+
     </div>
   );
 }
