@@ -4,13 +4,14 @@ import axios from "axios";
 import Navbar from "../components/Navbar";
 
 export default function ProduceDetails() {
-
+  
   const { id } = useParams();
   const navigate = useNavigate();
 
   const [produce, setProduce] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [quantity, setQuantity] = useState(1);
+  const [showCartPopup, setShowCartPopup] = useState(false);
 
   const base_url = import.meta.env.VITE_BASE_API;
 
@@ -48,7 +49,7 @@ export default function ProduceDetails() {
         }
       );
 
-      alert("Added to cart");
+      setShowCartPopup(true);
 
     } catch (err) {
       console.error(err);
@@ -58,14 +59,12 @@ export default function ProduceDetails() {
 
   // BUY NOW
   const buyNow = () => {
-
     navigate("/checkout", {
       state: {
         produce: produce,
         quantity: quantity
       }
     });
-
   };
 
   if (!produce) return <div className="p-10">Loading...</div>;
@@ -80,7 +79,6 @@ export default function ProduceDetails() {
         {/* IMAGE SECTION */}
         <div className="flex gap-4">
 
-          {/* thumbnails */}
           <div className="flex flex-col gap-3">
             {produce.image_urls?.map((img, index) => (
               <img
@@ -92,7 +90,6 @@ export default function ProduceDetails() {
             ))}
           </div>
 
-          {/* main image */}
           <div className="flex-1">
             <img
               src={selectedImage}
@@ -190,6 +187,39 @@ export default function ProduceDetails() {
         </div>
 
       </div>
+
+      {/* CART POPUP */}
+      {showCartPopup && (
+        <div className="fixed top-6 right-6 bg-white shadow-2xl border rounded-xl p-5 w-80 z-50">
+
+          <h3 className="font-semibold text-lg mb-2">
+            Item added to cart
+          </h3>
+
+          <p className="text-gray-700 mb-4">
+            {produce.title}
+          </p>
+
+          <div className="flex gap-3">
+
+            <button
+              onClick={() => navigate("/cart")}
+              className="flex-1 bg-black text-white py-2 rounded-lg"
+            >
+              View Cart
+            </button>
+
+            <button
+              onClick={() => setShowCartPopup(false)}
+              className="flex-1 border py-2 rounded-lg"
+            >
+              Continue
+            </button>
+
+          </div>
+
+        </div>
+      )}
 
     </div>
   );
