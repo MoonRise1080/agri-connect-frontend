@@ -77,6 +77,12 @@ export default function Navbar() {
           >
             Equipment
           </Link>
+          <Link
+            to="/cart"
+            className="text-gray-700 hover:text-green-600 font-medium"
+          >
+            Produce Cart
+          </Link>
         </div>
 
         {/* Action Buttons */}

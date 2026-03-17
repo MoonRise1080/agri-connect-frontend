@@ -51,43 +51,47 @@ export default function Equipment() {
     setSnackbar((prev) => ({ ...prev, show: false }));
   };
 
-  const fetchEquipments = useCallback(
-    async (reset = false) => {
-      if (loading) return;
+const fetchEquipments = useCallback(
+  async (reset = false) => {
+    if (loading) return;
 
-      setLoading(true);
-      try {
-        const response = await axios.get(`${base_url}/api/equipment/`, {
-          params: {
-            page: filters.page,
-            limit: filters.limit,
-            ...(filters.category !== "all" && { category: filters.category }),
-            ...(filters.search && { search: filters.search }),
-          },
-        });
+    setLoading(true);
+    try {
+      const pageToFetch = reset ? 1 : filters.page;
 
-        const equipmentsData = Array.isArray(response.data.data)
-          ? response.data.data
-          : [];
+      const response = await axios.get(`${base_url}/api/equipment/`, {
+        params: {
+          page: pageToFetch,
+          limit: filters.limit,
+          ...(filters.category !== "all" && { category: filters.category }),
+          ...(filters.search && { search: filters.search }),
+        },
+      });
 
-        if (reset) {
-          setEquipments(equipmentsData);
-          setFilters((prev) => ({ ...prev, page: 1 }));
-        } else {
-          setEquipments((prev) => [...prev, ...equipmentsData]);
-        }
+      const equipmentsData = Array.isArray(response.data.data)
+        ? response.data.data
+        : [];
 
-        const { current_page, last_page } = response.data.pagination || {};
-        setHasMore(current_page < last_page);
-      } catch (error) {
-        console.error("Error fetching equipments:", error);
-        showSnackbar("Error", "Failed to load equipments. Please try again.");
-      } finally {
-        setLoading(false);
+      if (reset) {
+        setEquipments(equipmentsData);
+        setFilters((prev) => ({ ...prev, page: 2 })); // next page for future pagination
+      } else {
+        setEquipments((prev) => [...prev, ...equipmentsData]);
+        setFilters((prev) => ({ ...prev, page: prev.page + 1 }));
       }
-    },
-    [filters, loading]
-  );
+
+      const { current_page, last_page } = response.data.pagination || {};
+      setHasMore(current_page < last_page);
+    } catch (error) {
+      console.error("Error fetching equipments:", error);
+      showSnackbar("Error", "Failed to load equipments. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  },
+  [filters, loading]
+);
+
 
   useEffect(() => {
     fetchEquipments(true);
@@ -160,7 +164,7 @@ export default function Equipment() {
             </div>
             <Dialog.Root>
               <Dialog.Trigger asChild></Dialog.Trigger>
-              <ListEquipmentDialog />
+              <ListEquipmentDialog onListed={() => fetchEquipments(true)} />
             </Dialog.Root>
           </div>
         </div>

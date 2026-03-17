@@ -216,7 +216,10 @@ export function ListProduceDialog({onListed}) {
       });
       setImages([]);
 
-      window.location.href = window.location.href;
+      if (onListed) onListed();
+
+      // optionally close dialog
+      setOpen(false);
 
     } catch (error) {
       console.error("API Error:", error.response?.data || error);

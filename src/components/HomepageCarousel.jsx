@@ -29,6 +29,7 @@ export default function HeroCarousel() {
     "https://www.worldbank.org/content/dam/Worldbank/Highlights%20&%20Features/sar/bangladesh/bd-natp-1-735x490.jpg",
     "https://www.discoverybangladesh.com/images/agriculture.jpg",
     "https://today.thefinancialexpress.com.bd/uploads/1707663581.jpg",
+
   ];
   //"https://bracusa.org/wp-content/uploads/2024/01/world-economic-forum-agriculture.jpg",
   return (

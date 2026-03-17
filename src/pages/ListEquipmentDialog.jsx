@@ -11,7 +11,7 @@ const CATEGORIES = ["tractor", "harvester", "tillage", "seeding", "irrigation"];
 const TYPES = ["for rent", "for sale"];
 const CONDITIONS = ["new", "like new", "used", "for parts"];
 
-export function ListEquipmentDialog() {
+export function ListEquipmentDialog({onListed }) {
   const [open, setOpen] = useState(false);
   const [errors, setErrors] = useState({});
   const [showSnackbar, setShowSnackbar] = useState(false);
@@ -173,9 +173,9 @@ export function ListEquipmentDialog() {
       images.forEach((img) => {
         formDataToSend.append("images[]", img.file);
       });
-
+      const base_url = import.meta.env.VITE_BASE_API;
       const token = localStorage.getItem("token");
-      await axios.post("http://localhost:8000/api/equipment", formDataToSend, {
+      await axios.post(`${base_url}/api/equipment`, formDataToSend, {
         headers: {
           "Content-Type": "multipart/form-data",
           Authorization: `Bearer ${token}`,
@@ -196,7 +196,11 @@ export function ListEquipmentDialog() {
         manufacturing_date: "",
       });
       setImages([]);
-      window.location.href = window.location.href;
+      // 👇 call parent callback instead of reloading page
+      if (onListed) onListed();
+
+      // optionally close dialog
+      setOpen(false);
     } catch (error) {
       console.error("API Error:", error.response?.data || error);
       const msg = error.response?.data?.error || "Failed to list equipment";

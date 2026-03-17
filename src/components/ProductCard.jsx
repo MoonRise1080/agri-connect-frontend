@@ -3,8 +3,10 @@ import Button from "./Button";
 import { MapPin, Calendar, Package } from "lucide-react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import { useNavigate } from "react-router-dom";
 
 export default function ProduceCard({ produce, onContactFarmer }) {
+  const navigate = useNavigate();
   const truncatedDescription =
     produce.description.length > 150
       ? produce.description.substring(0, 150) + "..."
@@ -14,7 +16,7 @@ export default function ProduceCard({ produce, onContactFarmer }) {
     produce.category.charAt(0).toUpperCase() + produce.category.slice(1);
 
   return (
-    <Card className="group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200">
+    <Card onClick={() => navigate(`/produce/${produce.id}`)} className="cursor-pointer group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200">
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
           <img
@@ -81,10 +83,13 @@ export default function ProduceCard({ produce, onContactFarmer }) {
         </div>
 
         <Button
-          onClick={() => onContactFarmer(produce)}
-          className="w-full bg-gray-900 hover:bg-gray-800 text-white py-2.5"
-        >
-          Contact Farmer
+            onClick={(e) => {
+              e.stopPropagation();
+              onContactFarmer(produce);
+            }}
+            className="w-full bg-gray-900 hover:bg-gray-800 text-white py-2.5"
+          >
+            Contact Farmer
         </Button>
       </CardContent>
     </Card>
