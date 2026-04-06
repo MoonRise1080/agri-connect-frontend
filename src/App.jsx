@@ -13,7 +13,7 @@ import Equipment from "./pages/Equipment.jsx";
 import ProduceDetails from "./pages/ProduceDetails";
 import Checkout from "./pages/Checkout.jsx";
 import CartPage from "./pages/CartPage";
-
+import EquipmentDetails from "./pages/EquipmentDetails";
 
 function App() {
   return (
@@ -28,7 +28,7 @@ function App() {
         <Route path="/blog" element={<Blog />} />
 
         <Route path="/equipment" element={<Equipment />} />
-
+        <Route path="/equipment/:id" element={<EquipmentDetails />} />
 
         {/* User Profile */}
         <Route path="/profile" element={<UserProfile />} />
@@ -42,7 +42,6 @@ function App() {
 
         {/*cartpage*/}
         <Route path="/cart" element={<CartPage />} />
-
       </Routes>
     </BrowserRouter>
   );
