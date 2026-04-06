@@ -51,47 +51,46 @@ export default function Equipment() {
     setSnackbar((prev) => ({ ...prev, show: false }));
   };
 
-const fetchEquipments = useCallback(
-  async (reset = false) => {
-    if (loading) return;
+  const fetchEquipments = useCallback(
+    async (reset = false) => {
+      if (loading) return;
 
-    setLoading(true);
-    try {
-      const pageToFetch = reset ? 1 : filters.page;
+      setLoading(true);
+      try {
+        const pageToFetch = reset ? 1 : filters.page;
 
-      const response = await axios.get(`${base_url}/api/equipment/`, {
-        params: {
-          page: pageToFetch,
-          limit: filters.limit,
-          ...(filters.category !== "all" && { category: filters.category }),
-          ...(filters.search && { search: filters.search }),
-        },
-      });
+        const response = await axios.get(`${base_url}/api/equipment/`, {
+          params: {
+            page: pageToFetch,
+            limit: filters.limit,
+            ...(filters.category !== "all" && { category: filters.category }),
+            ...(filters.search && { search: filters.search }),
+          },
+        });
 
-      const equipmentsData = Array.isArray(response.data.data)
-        ? response.data.data
-        : [];
+        const equipmentsData = Array.isArray(response.data.data)
+          ? response.data.data
+          : [];
 
-      if (reset) {
-        setEquipments(equipmentsData);
-        setFilters((prev) => ({ ...prev, page: 2 })); // next page for future pagination
-      } else {
-        setEquipments((prev) => [...prev, ...equipmentsData]);
-        setFilters((prev) => ({ ...prev, page: prev.page + 1 }));
+        if (reset) {
+          setEquipments(equipmentsData);
+          setFilters((prev) => ({ ...prev, page: 2 })); // next page for future pagination
+        } else {
+          setEquipments((prev) => [...prev, ...equipmentsData]);
+          setFilters((prev) => ({ ...prev, page: prev.page + 1 }));
+        }
+
+        const { current_page, last_page } = response.data.pagination || {};
+        setHasMore(current_page < last_page);
+      } catch (error) {
+        console.error("Error fetching equipments:", error);
+        showSnackbar("Error", "Failed to load equipments. Please try again.");
+      } finally {
+        setLoading(false);
       }
-
-      const { current_page, last_page } = response.data.pagination || {};
-      setHasMore(current_page < last_page);
-    } catch (error) {
-      console.error("Error fetching equipments:", error);
-      showSnackbar("Error", "Failed to load equipments. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  },
-  [filters, loading]
-);
-
+    },
+    [filters, loading],
+  );
 
   useEffect(() => {
     fetchEquipments(true);
@@ -128,7 +127,7 @@ const fetchEquipments = useCallback(
   const handleContactFarmer = (equipment) => {
     showSnackbar(
       "Contact Farmer",
-      `Contacting ${equipment.farmer.name} about ${equipment.name}`
+      `Contacting ${equipment.farmer.name} about ${equipment.name}`,
     );
   };
 

@@ -3,8 +3,10 @@ import Button from "./Button";
 import { MapPin, Calendar, Tag } from "lucide-react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import { useNavigate } from "react-router-dom";
 
 export default function EquipmentCard({ equipment, onContactSeller }) {
+  const navigate = useNavigate();
   const truncatedDescription =
     equipment.description.length > 150
       ? equipment.description.substring(0, 150) + "..."
@@ -21,7 +23,10 @@ export default function EquipmentCard({ equipment, onContactSeller }) {
   };
 
   return (
-    <Card className="group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200">
+    <Card
+      onClick={() => navigate(`/equipment/${equipment.id}`)}
+      className="group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200"
+    >
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
           <img
@@ -99,7 +104,10 @@ export default function EquipmentCard({ equipment, onContactSeller }) {
         </div>
 
         <Button
-          onClick={() => onContactSeller(equipment)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onContactSeller(equipment);
+          }}
           className="w-full bg-gray-900 hover:bg-gray-800 text-white py-2.5"
         >
           Contact Seller
