@@ -1,189 +1,240 @@
-
 import React, { useState, useEffect } from "react";
-import { MapPin, Mail, IdCard } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { MapPin, Mail, IdCard, User, Pencil, X, Save } from "lucide-react";
 import axios from "axios";
 import Navbar from "../components/Navbar.jsx";
 import Footer from "../components/Footer.jsx";
 import InputField from "../components/InputField.jsx";
-import Button from "../components/Button.jsx";
 
 const base_url = import.meta.env.VITE_BASE_API || "";
 const API_BASE_URL = `${base_url}/api`;
-
 
 export default function UserProfile() {
   const [user, setUser] = useState({
     name: "",
     email: "",
-
     nid: "",
     location: "",
   });
+  const [form, setForm] = useState({ name: "", nid: "", location: "" });
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+  const [errors, setErrors] = useState({});
 
   const token = localStorage.getItem("token");
 
-  // Load user profile
   useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const res = await axios.get(`${API_BASE_URL}/profile`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+    axios
+      .get(`${API_BASE_URL}/profile`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
         setUser(res.data);
-      } catch (err) {
-        console.error("Failed to load profile:", err);
-      }
-    };
-    fetchProfile();
+        setForm({
+          name: res.data.name || "",
+          nid: res.data.nid || "",
+          location: res.data.location || "",
+        });
+      })
+      .catch((err) => console.error(err));
   }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setUser((prev) => ({ ...prev, [name]: value }));
+
+    if (name === "nid") {
+      const onlyDigits = value.replace(/\D/g, "");
+      setForm((prev) => ({ ...prev, nid: onlyDigits }));
+    } else {
+      setForm((prev) => ({ ...prev, [name]: value }));
+    }
+
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
+  const validate = () => {
+    const newErrors = {};
+
+    if (!form.name || form.name.trim().length < 2) {
+      newErrors.name = "Name must be at least 2 characters";
+    }
+
+    if (form.nid && form.nid.length !== 17) {
+      newErrors.nid = "NID must be exactly 17 digits";
+    }
+
+    if (form.location && form.location.length > 500) {
+      newErrors.location = "Location must be under 500 characters";
+    }
+
+    return newErrors;
   };
 
   const handleSave = async () => {
+    const validationErrors = validate();
+
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await axios.put(
-        `${API_BASE_URL}/profile/update`,
-        {
-          nid: user.nid,
-          location: user.location,
-        },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const res = await axios.put(`${API_BASE_URL}/profile/update`, form, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
       setUser(res.data.user);
       setEditMode(false);
-      console.log("Profile updated successfully.");
     } catch (err) {
-      console.error("Failed to update profile:", err);
+      if (err.response?.data) {
+        const serverErrors = err.response.data;
+        const mapped = {};
+
+        Object.keys(serverErrors).forEach((key) => {
+          mapped[key] = Array.isArray(serverErrors[key])
+            ? serverErrors[key][0]
+            : serverErrors[key];
+        });
+
+        setErrors(mapped);
+      }
     } finally {
       setLoading(false);
-
     }
   };
 
-  return (
-    <div className="min-h-screen bg-green-50">
+  const initials = user.name
+    ? user.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "?";
 
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar />
 
-      <main className="max-w-6xl mx-auto py-12 px-6 space-y-12 bg-gradient-to-br from-blue-50 to-green-50">
-        {/* Badge */}
-        <div className="flex justify-center mb-6">
-          <div className="inline-flex items-center bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-medium mb-6">
-            <span className="mr-2">👤</span>
-            Farmer Profile
-          </div>
-        </div>
-
-        {/* Profile Header */}
-        <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-lg border border-green-200">
-          <div className="flex flex-col items-center gap-6">
-            {/* Avatar */}
-            <div className="flex flex-col items-center space-y-2 mb-4">
-              <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-green-500">
-                <img
-                  src={"/image/user-avater.png"}
-                  alt="avatar"
-                  className="w-full h-full object-cover"
-                />
+      <main className="flex-grow max-w-5xl mx-auto w-full px-4 py-10">
+        <div className="bg-white rounded-2xl shadow-md p-6 md:p-8">
+          {/* Header */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-xl bg-green-500 text-white flex items-center justify-center text-lg font-bold">
+                {initials}
+              </div>
+              <div>
+                <h2 className="text-xl font-bold">{user.name}</h2>
+                <p className="text-sm text-gray-500">User Profile</p>
               </div>
             </div>
 
-            {/* User Info */}
-            <div className="flex-1 text-center">
-              <h1 className="text-2xl font-semibold text-green-800 mb-2">
-                {user.name}
-              </h1>
-              <div className="flex flex-col sm:flex-row gap-4 mb-3 justify-center">
-                <div className="flex items-center gap-2 text-green-700">
-                  <Mail className="h-4 w-4" />
-                  <span>{user.email}</span>
-                </div>
-                <div className="flex items-center gap-2 text-green-700">
-                  <MapPin className="h-4 w-4" />
-                  <span>{user.location}</span>
-                </div>
-                <div className="flex items-center gap-2 text-green-700">
-                  <IdCard className="h-4 w-4" />
-                  <span>{user.nid}</span>
-                </div>
+            {!editMode ? (
+              <button
+                onClick={() => setEditMode(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm"
+              >
+                <Pencil size={16} /> Edit
+              </button>
+            ) : (
+              <div className="flex gap-2">
+                <button
+                  onClick={handleSave}
+                  disabled={loading}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm"
+                >
+                  {loading ? "Saving..." : "Save"}
+                </button>
+                <button
+                  onClick={() => setEditMode(false)}
+                  className="px-4 py-2 border rounded-lg text-sm"
+                >
+                  Cancel
+                </button>
               </div>
-
-              {/* Buttons */}
-              <div className="mt-4 flex gap-4 justify-center">
-                {!editMode ? (
-                  <Button variant="primary" onClick={() => setEditMode(true)}>
-                    Edit Profile
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      variant="primary"
-                      onClick={handleSave}
-                      disabled={loading}
-                    >
-                      {loading ? "Saving..." : "Save"}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      onClick={() => setEditMode(false)}
-                      disabled={loading}
-                    >
-                      Cancel
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
+            )}
           </div>
 
-          {/* Edit Form */}
+          {/* VIEW MODE */}
+          {!editMode && (
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <InputField label="Name" value={user.name} disabled icon={User} />
+              <InputField
+                label="Email"
+                value={user.email}
+                disabled
+                icon={Mail}
+              />
+              <InputField
+                label="Location"
+                value={user.location || "Not set"}
+                disabled
+                icon={MapPin}
+              />
+              <InputField
+                label="NID"
+                value={user.nid || "Not set"}
+                disabled
+                icon={IdCard}
+              />
+            </div>
+          )}
+
+          {/* EDIT MODE */}
           {editMode && (
-            <div className="bg-white rounded-2xl shadow-md p-8 space-y-6 mt-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
                 <InputField
                   label="Full Name"
                   name="name"
-                  value={user.name ?? ""}
+                  value={form.name}
                   onChange={handleChange}
-                  disabled
+                  icon={User}
                 />
-                <InputField
-                  label="Email"
-                  name="email"
-                  value={user.email ?? ""}
-                  onChange={handleChange}
-                  disabled
-                />
+                {errors.name && (
+                  <p className="text-xs text-red-500 mt-1">{errors.name}</p>
+                )}
+              </div>
+
+              <InputField
+                label="Email"
+                value={user.email}
+                disabled
+                icon={Mail}
+              />
+
+              <div>
                 <InputField
                   label="Location"
                   name="location"
-                  value={user.location ?? ""}
+                  value={form.location}
                   onChange={handleChange}
+                  icon={MapPin}
                 />
+                {errors.location && (
+                  <p className="text-xs text-red-500 mt-1">{errors.location}</p>
+                )}
+              </div>
+
+              <div>
                 <InputField
-                  label="NID"
+                  label="NID (17 digits)"
                   name="nid"
-                  value={user.nid ?? ""}
+                  value={form.nid}
                   onChange={handleChange}
+                  icon={IdCard}
                 />
+                {errors.nid && (
+                  <p className="text-xs text-red-500 mt-1">{errors.nid}</p>
+                )}
               </div>
             </div>
           )}
         </div>
       </main>
-      <Footer />
 
+      <Footer />
     </div>
   );
 }
