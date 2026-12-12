@@ -32,13 +32,13 @@ const Home = () => {
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button
-                  className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg text-lg font-medium"
+                  className="bg-green-600 hover:bg-brand-700 text-white px-8 py-3 rounded-lg text-lg font-medium"
                   to="/login"
                 >
                   Start Selling Today
                 </Button>
                 <Button
-                  className="bg-white border border-green-600 text-green-600 hover:bg-green-50 px-8 py-3 rounded-lg text-lg font-medium"
+                  className="bg-surface border border-green-600 text-green-600 hover:bg-green-50 px-8 py-3 rounded-lg text-lg font-medium"
                   to="/produce"
                 >
                   Browse Fresh Produce
@@ -73,7 +73,7 @@ const Home = () => {
         </div>
 
         {/* Features Section */}
-        <div className="py-16 lg:py-24 bg-white">
+        <div className="py-16 lg:py-24 bg-surface">
           <div className="max-w-6xl mx-auto px-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
               {/* Feature 1 */}

@@ -10,6 +10,8 @@ import BlogDetailsPage from "@/features/blog/pages/BlogDetailsPage";
 import ConsultationPage from "@/features/consultation/pages/ConsultationPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import RequireAuth from "@/components/routing/RequireAuth";
+import AuthGate from "@/features/auth/components/AuthGate";
+import ConsultationPageSkeleton from "@/features/consultation/components/ConsultationPageSkeleton";
 
 function App() {
   return (
@@ -38,12 +40,16 @@ function App() {
         <Route path="/blog/:id" element={<BlogDetailsPage />} />
 
         {/* Module 4: AI consultation */}
+        {/* Guests see a skeleton of the page with a login / sign up dialog */}
         <Route
           path="/ai-consultation"
           element={
-            <RequireAuth>
+            <AuthGate
+              skeleton={<ConsultationPageSkeleton />}
+              reason="Log in or sign up to use AI Consultation."
+            >
               <ConsultationPage />
-            </RequireAuth>
+            </AuthGate>
           }
         />
       </Routes>

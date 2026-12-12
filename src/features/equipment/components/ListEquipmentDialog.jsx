@@ -205,14 +205,14 @@ export function ListEquipmentDialog({onListed }) {
     <>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Trigger asChild>
-          <Button className="flex items-center self-start lg:self-auto bg-gray-900 hover:bg-gray-800 text-white px-6 py-2.5 rounded-lg">
+          <Button className="flex items-center self-start lg:self-auto bg-ink hover:bg-ink-hover text-white px-6 py-2.5 rounded-lg">
             <Plus className="w-4 h-4 mr-2" />
             List Equipment
           </Button>
         </Dialog.Trigger>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 bg-black/50 data-[state=open]:animate-overlayShow" />
-          <Dialog.Content className="fixed left-[50%] top-[50%] max-h-[85vh] w-[90vw] max-w-[620px] translate-x-[-50%] translate-y-[-50%] rounded-lg bg-white p-6 shadow-lg focus:outline-none data-[state=open]:animate-contentShow overflow-y-auto">
+          <Dialog.Content className="fixed left-[50%] top-[50%] max-h-[85vh] w-[90vw] max-w-[620px] translate-x-[-50%] translate-y-[-50%] rounded-lg bg-surface p-6 shadow-lg focus:outline-none data-[state=open]:animate-contentShow overflow-y-auto">
             <Dialog.Title className="text-lg font-semibold">
               List Your Equipment
             </Dialog.Title>
@@ -425,7 +425,7 @@ export function ListEquipmentDialog({onListed }) {
               <div className="flex justify-end gap-3 mt-4">
                 <Button
                   type="submit"
-                  className="bg-gray-900 text-white rounded-lg px-3 hover:bg-gray-600 flex items-center justify-center"
+                  className="bg-ink text-white rounded-lg px-3 hover:bg-ink-hover flex items-center justify-center"
                   disabled={submitting}
                 >
                   {submitting ? (

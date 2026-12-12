@@ -46,7 +46,7 @@ const BlogCard = ({ blog, onClick }) => {
   return (
     <article
       onClick={() => onClick(blog)}
-      className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer group relative"
+      className="bg-surface rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer group relative"
     >
       {/* Blog Image */}
       {blog.image_url && (

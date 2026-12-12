@@ -16,7 +16,7 @@ export default function EquipmentCard({ equipment, onContactSeller }) {
   const conditionLabel = toTitleCase(equipment.condition);
 
   return (
-    <Card className="group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200">
+    <Card className="group hover:shadow-lg transition-shadow duration-200 bg-surface border border-gray-200">
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
           <img
@@ -95,7 +95,7 @@ export default function EquipmentCard({ equipment, onContactSeller }) {
 
         <Button
           onClick={() => onContactSeller?.(equipment)}
-          className="w-full bg-gray-900 hover:bg-gray-800 text-white py-2.5"
+          className="w-full bg-ink hover:bg-ink-hover text-white py-2.5"
         >
           Contact Seller
         </Button>

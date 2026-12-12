@@ -116,7 +116,7 @@ const ConsultationPage = () => {
             </h2>
 
             {/* Status filter */}
-            <div className="flex gap-1 bg-white border border-gray-200 rounded-lg p-1">
+            <div className="flex gap-1 bg-surface border border-gray-200 rounded-lg p-1">
               {["all", "active", "completed"].map((f) => (
                 <button
                   key={f}

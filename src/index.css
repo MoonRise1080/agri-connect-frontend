@@ -1,5 +1,203 @@
 @import "tailwindcss";
 
+/*
+ * Dark mode: ThemeProvider (and the script in index.html) puts `dark` on <html>.
+ * `dark:` classes work for one-off fixes, but most of the site needs none:
+ * the `.dark` block below swaps Tailwind's colour variables, so classes such as
+ * bg-gray-50 or text-gray-700 change automatically. Palettes: docs/frontend_plan.md §7.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ───────────── Colour tokens (light values) ───────────── */
+@theme {
+    /* Surfaces. Use bg-surface instead of bg-white for cards, navbar, dialogs,
+       so they turn dark. Keep bg-white / text-white only for things that must
+       stay white in both modes (text on green buttons, dots over photos). */
+    --color-page: #ffffff;
+    --color-surface: #ffffff;
+
+    /* "Ink" buttons: near-black with white text (List produce, card buttons) */
+    --color-ink: #111827;
+    --color-ink-hover: #1f2937;
+
+    /* Brand and status colours that keep their meaning (and white text) in both modes */
+    --color-brand-500: #22c55e;
+    --color-brand-600: #16a34a;
+    --color-brand-700: #15803d;
+    --color-brand-800: #166534;
+    --color-danger-600: #dc2626;
+    --color-danger-700: #b91c1c;
+
+    /* Added accents that fit the green palette (see plan §7.2) */
+    --color-harvest-100: #fef3c7;
+    --color-harvest-500: #f59e0b;
+    --color-harvest-700: #b45309;
+    --color-soil-100: #f3e8dc;
+    --color-soil-500: #8b5e3c;
+    --color-soil-700: #5c3d26;
+    --color-leaf-100: #ecfccb;
+    --color-leaf-400: #a3e635;
+    --color-leaf-700: #4d7c0f;
+    --color-sky-100: #e0f2fe;
+    --color-sky-500: #0ea5e9;
+    --color-sky-700: #0369a1;
+}
+
+/* ───────────── Dark values ───────────── */
+.dark {
+    --color-page: #0b1220;
+    --color-surface: #131c2b;
+    --color-ink: #2a3544;
+    --color-ink-hover: #3b4757;
+
+    /* Greys are inverted: light backgrounds become dark, dark text becomes light */
+    --color-gray-50: #0b1220;
+    --color-gray-100: #1a2332;
+    --color-gray-200: #2a3544;
+    --color-gray-300: #3b4757;
+    --color-gray-400: #6b7685;
+    --color-gray-500: #9aa3b0;
+    --color-gray-600: #c0c7d0;
+    --color-gray-700: #d6dbe1;
+    --color-gray-800: #e6e9ed;
+    --color-gray-900: #f3f5f7;
+    --color-gray-950: #fafbfc;
+
+    /* Colour scales: 50–300 (soft backgrounds, badges, borders) become dark tints,
+       500–600 (buttons, icons) stay, 700–900 (text on tints) become light. */
+    --color-green-50: #0d2a1a;
+    --color-green-100: #123821;
+    --color-green-200: #1a4d2e;
+    --color-green-300: #2f7a4a;
+    --color-green-700: #4ade80;
+    --color-green-800: #86efac;
+    --color-green-900: #bbf7d0;
+
+    --color-emerald-50: #062a1f;
+
+    --color-red-50: #2b1214;
+    --color-red-100: #3b1619;
+    --color-red-200: #5c1f24;
+    --color-red-300: #8a2c33;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+
+    --color-blue-50: #0f1d33;
+    --color-blue-100: #142846;
+    --color-blue-200: #1d3a63;
+    --color-blue-300: #2b5288;
+    --color-blue-700: #93c5fd;
+    --color-blue-800: #bfdbfe;
+
+    --color-purple-100: #2a1a45;
+    --color-purple-200: #3b2560;
+    --color-purple-700: #d8b4fe;
+    --color-purple-800: #e9d5ff;
+
+    --color-yellow-100: #3a2e0b;
+    --color-yellow-200: #524012;
+    --color-yellow-700: #fde68a;
+    --color-yellow-800: #fef3c7;
+
+    --color-teal-100: #0f3330;
+    --color-teal-700: #5eead4;
+    --color-orange-100: #3d2209;
+    --color-orange-700: #fdba74;
+
+    --color-harvest-100: #3a2a08;
+    --color-harvest-700: #fcd34d;
+    --color-soil-100: #2e2118;
+    --color-soil-700: #d6b08f;
+    --color-leaf-100: #1f2e0b;
+    --color-leaf-700: #bef264;
+    --color-sky-100: #0b2a3d;
+    --color-sky-700: #7dd3fc;
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+    }
+    html.dark {
+        color-scheme: dark; /* native inputs, scrollbars */
+    }
+    body {
+        background-color: var(--color-page);
+        color: var(--color-gray-900);
+    }
+}
+
+/* ───────────── Animations ───────────── */
+/* Dialog entrance animations (used by SignupDialog). Both stay under 0.75s. */
+@theme {
+    --animate-overlay-in: overlay-in 0.5s ease-out both;
+    --animate-rise-in: rise-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    /* Exit animations (AuthGate closing before it goes home). Keep in step with EXIT_MS in AuthGate.jsx */
+    --animate-overlay-out: overlay-out 0.3s ease-in both;
+    --animate-sink-out: sink-out 0.3s ease-in both;
+
+    /* Background goes back to clear */
+    @keyframes overlay-out {
+        from {
+            background-color: rgb(0 0 0 / 0.3);
+            backdrop-filter: blur(8px);
+        }
+        to {
+            background-color: rgb(0 0 0 / 0);
+            backdrop-filter: blur(0);
+        }
+    }
+
+    /* Box sinks a little while fading out */
+    @keyframes sink-out {
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(15vh);
+        }
+    }
+
+    /* Navbar login box (LoginPopover) */
+    --animate-pop-in: pop-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+    /* Box grows from 25% to full size (origin set on the element) */
+    @keyframes pop-in {
+        from {
+            transform: scale(0.25);
+        }
+        to {
+            transform: scale(1);
+        }
+    }
+
+    /* Background goes from clear to dimmed and blurred */
+    @keyframes overlay-in {
+        from {
+            background-color: rgb(0 0 0 / 0);
+            backdrop-filter: blur(0);
+        }
+        to {
+            background-color: rgb(0 0 0 / 0.3);
+            backdrop-filter: blur(8px);
+        }
+    }
+
+    /* Box rises from below while its opacity goes from 25% to 100% */
+    @keyframes rise-in {
+        from {
+            opacity: 0.25;
+            transform: translateY(40vh);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+}
+
 .embla {
     overflow: hidden;
 }

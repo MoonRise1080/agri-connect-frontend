@@ -9,7 +9,7 @@ export default function FeatureCard({ logo: Logo, header, subtext }) {
                     {Logo ? (
                         <Logo size={32} />
                     ) : (
-                        <div className="h-11 w-11 flex items-center justify-center rounded-xl bg-gradient-to-br from-gray-900 to-gray-600 text-white font-semibold">
+                        <div className="h-11 w-11 flex items-center justify-center rounded-xl bg-gradient-to-br from-ink to-ink-hover text-white font-semibold">
                             {header ? header.charAt(0).toUpperCase() : "?"}
                         </div>
                     )}
