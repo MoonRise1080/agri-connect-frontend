@@ -3,6 +3,8 @@ import Button from "@/components/Button";
 import { MapPin, Calendar, Tag } from "lucide-react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import { EQUIPMENT_CONDITION_COLORS } from "@/constants/equipment";
+import { toTitleCase } from "@/lib/format";
 
 export default function EquipmentCard({ equipment, onContactSeller }) {
   const truncatedDescription =
@@ -10,15 +12,8 @@ export default function EquipmentCard({ equipment, onContactSeller }) {
       ? equipment.description.substring(0, 150) + "..."
       : equipment.description;
 
-  const categoryDisplayName =
-    equipment.category.charAt(0).toUpperCase() + equipment.category.slice(1);
-
-  const conditionColors = {
-    New: "#16a34a",
-    "Like New": "#0ea5e9",
-    Used: "#f59e0b",
-    "For Parts": "#dc2626",
-  };
+  const categoryDisplayName = toTitleCase(equipment.category);
+  const conditionLabel = toTitleCase(equipment.condition);
 
   return (
     <Card className="group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200">
@@ -33,12 +28,12 @@ export default function EquipmentCard({ equipment, onContactSeller }) {
 
         {/* Condition badge */}
         <Chip
-          label={equipment.condition}
+          label={conditionLabel}
           sx={{
             position: "absolute",
             top: 12,
             left: 12,
-            bgcolor: conditionColors[equipment.condition] || "#6b7280",
+            bgcolor: EQUIPMENT_CONDITION_COLORS[equipment.condition] || "#6b7280",
             color: "white",
             fontSize: "0.75rem",
           }}
@@ -47,7 +42,7 @@ export default function EquipmentCard({ equipment, onContactSeller }) {
 
         {/* Type badge */}
         <Chip
-          label={equipment.type}
+          label={toTitleCase(equipment.type)}
           sx={{
             position: "absolute",
             top: 12,
@@ -94,12 +89,12 @@ export default function EquipmentCard({ equipment, onContactSeller }) {
 
           <div className="flex items-center gap-2">
             <Tag className="w-4 h-4 text-gray-400" />
-            <span>{equipment.condition}</span>
+            <span>{conditionLabel}</span>
           </div>
         </div>
 
         <Button
-          onClick={() => onContactSeller(equipment)}
+          onClick={() => onContactSeller?.(equipment)}
           className="w-full bg-gray-900 hover:bg-gray-800 text-white py-2.5"
         >
           Contact Seller

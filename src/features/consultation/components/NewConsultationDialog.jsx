@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import { generateConsultation } from "../api";
 
 const NewConsultationDialog = ({ isOpen, onClose, onSuccess }) => {
-  const base_url = import.meta.env.VITE_BASE_API;
 
   const [formData, setFormData] = useState({
     cropType: "",
@@ -50,20 +49,11 @@ const NewConsultationDialog = ({ isOpen, onClose, onSuccess }) => {
     setLoading(true); // ✅ start loading
 
     try {
-      // send JSON request (Laravel generate expects JSON, not FormData)
-      await axios.post(
-        `${base_url}/api/consultations/generate`,
-        {
-          cropType: formData.cropType,
-          issueType: formData.issueType,
-          problemDescription: formData.problemDescription,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
+      await generateConsultation({
+        cropType: formData.cropType,
+        issueType: formData.issueType,
+        problemDescription: formData.problemDescription,
+      });
 
       if (onSuccess) onSuccess(); // refresh list in parent
       alert("Consultation submitted successfully!");

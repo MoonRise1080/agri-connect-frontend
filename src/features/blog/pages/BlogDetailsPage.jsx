@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import axios from "axios";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import BlogFormDialog from "../components/BlogFormDialog";
+import { useAuth } from "@/context/authContext";
+import { getErrorMessage } from "@/lib/apiClient";
+import { getBlog, deleteBlog } from "../api";
 
 const BlogDetails = () => {
   const { id } = useParams();
@@ -12,9 +14,8 @@ const BlogDetails = () => {
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
 
-  const userId = Number(localStorage.getItem("userId"));
-  const base_url = import.meta.env.VITE_BASE_API;
-  const API_BASE_URL = `${base_url}/api`;
+  const { user } = useAuth();
+  const userId = user?.id;
 
   useEffect(() => {
     fetchBlogDetails();
@@ -23,8 +24,8 @@ const BlogDetails = () => {
   const fetchBlogDetails = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_BASE_URL}/blogs/${id}`);
-      setBlog(response.data.data || response.data);
+      const data = await getBlog(id);
+      setBlog(data.data || data);
     } catch (error) {
       console.error("Error fetching blog details:", error);
     } finally {
@@ -83,23 +84,16 @@ const BlogDetails = () => {
       return;
 
     try {
-      const token = localStorage.getItem("token");
-      await axios.delete(`${API_BASE_URL}/blogs/${blog.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await deleteBlog(blog.id);
 
       alert("Blog deleted successfully!");
       navigate("/blog");
     } catch (error) {
-      console.error("Error deleting blog:", error);
-      alert(
-        error.response?.data?.message ||
-          "An error occurred while deleting the blog"
-      );
+      alert(getErrorMessage(error, "An error occurred while deleting the blog"));
     }
   };
 
-  const handleEdit = (blogData) => {
+  const handleEdit = () => {
     setShowEditModal(true);
   };
 
@@ -263,7 +257,7 @@ const BlogDetails = () => {
             </div>
 
             {/* Action Buttons (Only for blog owner) */}
-            {blog.user_id === userId && (
+            {userId != null && blog.user_id === userId && (
               <div className="flex gap-3 pt-6 border-t border-gray-200">
                 <button
                   onClick={() => handleEdit(blog)}

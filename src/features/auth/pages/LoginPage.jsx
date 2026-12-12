@@ -1,16 +1,24 @@
 import React, { useState } from "react";
 import InputField from "@/components/InputField";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Mail, Lock } from "lucide-react";
 import Snackbar from "@/components/Snackbar";
 import LoadingScreen from "@/components/LoadingScreen";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
+import { useAuth } from "@/context/authContext";
+import { getErrorMessage } from "@/lib/apiClient";
+import { login as loginRequest } from "../api";
 
-const base_url = import.meta.env.VITE_BASE_API;
+/** Only allow in-app paths as redirect targets */
+function safeRedirect(value) {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+}
 
 const Login = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTo = safeRedirect(searchParams.get("redirect"));
+  const { login } = useAuth();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -18,8 +26,6 @@ const Login = () => {
   });
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const [snackbar, setSnackbar] = useState({
     show: false,
@@ -36,11 +42,7 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
-    setLoading(true);
-
-    if (!formData.email.trim() || !formData.password.trim()) {
+    if (!formData.email.trim() || !formData.password) {
       setSnackbar({
         show: true,
         header: "Input Error",
@@ -52,21 +54,9 @@ const Login = () => {
     try {
       setLoading(true);
 
-      const res = await axios.post(
-        `${base_url}/api/login`,
-        {
-          email: formData.email.trim(),
-          password: formData.password.trim(),
-        },
-        { withCredentials: true }
-      );
-
-      console.log("Login successful:", res.data);
-
-      // Save token & user
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("userId", res.data.user.id); // 👈 store userId
-      localStorage.setItem("loggedIn", "true");
+      // Passwords are sent exactly as typed (spaces are allowed)
+      const { token, user } = await loginRequest(formData.email.trim(), formData.password);
+      login(token, user);
 
       setSnackbar({
         show: true,
@@ -75,17 +65,13 @@ const Login = () => {
       });
 
       setTimeout(() => {
-        navigate("/");
+        navigate(redirectTo, { replace: true });
       }, 1500);
     } catch (err) {
-      console.error(err.response?.data);
       setSnackbar({
         show: true,
         header: "Login Failed",
-        message:
-          err.response?.data?.error ||
-          err.response?.data?.message ||
-          "Invalid email or password.",
+        message: getErrorMessage(err, "Invalid email or password."),
       });
     } finally {
       setLoading(false);
@@ -149,12 +135,12 @@ const Login = () => {
 
             <p className="text-sm text-center text-gray-600 mt-4">
               Don’t have an account?{" "}
-              <span
-                onClick={() => navigate("/signup")}
+              <Link
+                to={`/signup${redirectTo !== "/" ? `?redirect=${encodeURIComponent(redirectTo)}` : ""}`}
                 className="text-green-700 font-semibold cursor-pointer hover:underline"
               >
                 Sign Up
-              </span>
+              </Link>
             </p>
 
             <button

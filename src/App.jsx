@@ -9,6 +9,7 @@ import BlogPage from "@/features/blog/pages/BlogPage";
 import BlogDetailsPage from "@/features/blog/pages/BlogDetailsPage";
 import ConsultationPage from "@/features/consultation/pages/ConsultationPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
+import RequireAuth from "@/components/routing/RequireAuth";
 
 function App() {
   return (
@@ -17,7 +18,14 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route
+          path="/profile"
+          element={
+            <RequireAuth>
+              <ProfilePage />
+            </RequireAuth>
+          }
+        />
 
         {/* Module 1: Produce marketplace */}
         <Route path="/produce" element={<ProducePage />} />
@@ -30,7 +38,14 @@ function App() {
         <Route path="/blog/:id" element={<BlogDetailsPage />} />
 
         {/* Module 4: AI consultation */}
-        <Route path="/ai-consultation" element={<ConsultationPage />} />
+        <Route
+          path="/ai-consultation"
+          element={
+            <RequireAuth>
+              <ConsultationPage />
+            </RequireAuth>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

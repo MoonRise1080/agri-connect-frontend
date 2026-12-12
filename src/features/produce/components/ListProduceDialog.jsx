@@ -5,10 +5,9 @@ import Snackbar from "@/components/Snackbar";
 import InputField from "@/components/InputField";
 import Button from "@/components/Button";
 import { Plus, Upload, X } from "lucide-react";
-import axios from "axios";
-
-const UNITS = ["kg", "grams", "pieces", "bunches", "liters"];
-const CATEGORIES = ["fruits", "vegetables", "grains", "herbs", "dairy", "meat"];
+import { getErrorMessage } from "@/lib/apiClient";
+import { PRODUCE_CATEGORIES, PRODUCE_UNITS } from "@/constants/produce";
+import { createProduce } from "../api";
 
 export function ListProduceDialog({onListed}) {
   const [open, setOpen] = useState(false);
@@ -183,22 +182,11 @@ export function ListProduceDialog({onListed}) {
       formDataToSend.append("harvest_date", formData.harvestDate);
 
 
-      const base_url = import.meta.env.VITE_BASE_API;
-
-
       images.forEach((img) => {
         formDataToSend.append("images[]", img.file);
       });
 
-      const token = localStorage.getItem("token");
-
-      await axios.post(`${base_url}/api/produces`, formDataToSend, {
-
-        headers: {
-          "Content-Type": "multipart/form-data",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      await createProduce(formDataToSend);
 
       setSnackbarMessage(`${formData.title} listed successfully`);
       setShowSnackbar(true);
@@ -222,8 +210,7 @@ export function ListProduceDialog({onListed}) {
       setOpen(false);
 
     } catch (error) {
-      console.error("API Error:", error.response?.data || error);
-      const msg = error.response?.data?.error || "Failed to list produce";
+      const msg = getErrorMessage(error, "Failed to list produce");
       setSnackbarMessage(msg);
       setShowSnackbar(true);
     } finally {
@@ -334,7 +321,7 @@ export function ListProduceDialog({onListed}) {
                     onStatusChange={(value) =>
                       handleInputChange("category", value)
                     }
-                    options={CATEGORIES}
+                    options={PRODUCE_CATEGORIES}
                     includeAllOption={false}
                   />
                   {errors.category && (
@@ -368,7 +355,7 @@ export function ListProduceDialog({onListed}) {
                   <StatusDropdown
                     selectedStatus={formData.unit}
                     onStatusChange={(value) => handleInputChange("unit", value)}
-                    options={UNITS}
+                    options={PRODUCE_UNITS}
                     includeAllOption={false}
                   />
                   {errors.unit && (

@@ -5,11 +5,9 @@ import Snackbar from "@/components/Snackbar";
 import InputField from "@/components/InputField";
 import Button from "@/components/Button";
 import { Plus, Upload, X } from "lucide-react";
-import axios from "axios";
-
-const CATEGORIES = ["tractor", "harvester", "tillage", "seeding", "irrigation"];
-const TYPES = ["for rent", "for sale"];
-const CONDITIONS = ["new", "like new", "used", "for parts"];
+import { getErrorMessage } from "@/lib/apiClient";
+import { EQUIPMENT_CATEGORIES, EQUIPMENT_TYPES, EQUIPMENT_CONDITIONS } from "@/constants/equipment";
+import { createEquipment } from "../api";
 
 export function ListEquipmentDialog({onListed }) {
   const [open, setOpen] = useState(false);
@@ -173,14 +171,7 @@ export function ListEquipmentDialog({onListed }) {
       images.forEach((img) => {
         formDataToSend.append("images[]", img.file);
       });
-      const base_url = import.meta.env.VITE_BASE_API;
-      const token = localStorage.getItem("token");
-      await axios.post(`${base_url}/api/equipment`, formDataToSend, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      await createEquipment(formDataToSend);
 
       setSnackbarMessage(`${formData.title} listed successfully`);
       setShowSnackbar(true);
@@ -202,8 +193,7 @@ export function ListEquipmentDialog({onListed }) {
       // optionally close dialog
       setOpen(false);
     } catch (error) {
-      console.error("API Error:", error.response?.data || error);
-      const msg = error.response?.data?.error || "Failed to list equipment";
+      const msg = getErrorMessage(error, "Failed to list equipment");
       setSnackbarMessage(msg);
       setShowSnackbar(true);
     } finally {
@@ -313,7 +303,7 @@ export function ListEquipmentDialog({onListed }) {
                     onStatusChange={(value) =>
                       handleInputChange("category", value)
                     }
-                    options={CATEGORIES}
+                    options={EQUIPMENT_CATEGORIES}
                     includeAllOption={false}
                   />
                   {errors.category && (
@@ -332,7 +322,7 @@ export function ListEquipmentDialog({onListed }) {
                   <StatusDropdown
                     selectedStatus={formData.type}
                     onStatusChange={(value) => handleInputChange("type", value)}
-                    options={TYPES}
+                    options={EQUIPMENT_TYPES}
                     includeAllOption={false}
                   />
                   {errors.type && (
@@ -348,7 +338,7 @@ export function ListEquipmentDialog({onListed }) {
                     onStatusChange={(value) =>
                       handleInputChange("condition", value)
                     }
-                    options={CONDITIONS}
+                    options={EQUIPMENT_CONDITIONS}
                     includeAllOption={false}
                   />
                   {errors.condition && (

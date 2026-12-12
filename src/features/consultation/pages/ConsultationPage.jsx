@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FeatureCard from "../components/FeatureCard";
@@ -7,6 +6,7 @@ import { Badge, Origami, Camera, Fish } from "lucide-react";
 import Button from "@/components/Button";
 import ConsultationList from "../components/ConsultationList";
 import NewConsultationDialog from "../components/NewConsultationDialog";
+import { getConsultations } from "../api";
 //import { CheckCircle, Loader2 } from "lucide-react";
 
 const ConsultationPage = () => {
@@ -16,8 +16,6 @@ const ConsultationPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const BASE_URL = import.meta.env.VITE_BASE_API;
-  const token = localStorage.getItem("token");
 
 
   // Fetch consultation history from backend
@@ -27,12 +25,7 @@ const ConsultationPage = () => {
       setLoading(true);
       setError(null);
 
-      if (!token) throw new Error("User is not authenticated");
-
-      const res = await axios.get(`${BASE_URL}/api/consultations`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const dataArray = Array.isArray(res.data) ? res.data : [];
+      const dataArray = await getConsultations();
       // Map backend fields to what ConsultationList expects
       const mapped = dataArray.map((c) => ({
         id: c.id,
@@ -43,10 +36,7 @@ const ConsultationPage = () => {
         created_at: c.created_at, // keep original key
       }));
       setConsultations(mapped);
-      console.log("Backend response:", res.data);
     } catch (err) {
-      console.error("Failed to fetch consultations:", err);
-
       if (err.response) {
         // Backend returned an error
         if (err.response.status === 401) {

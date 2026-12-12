@@ -1,151 +1,39 @@
-import { useState, useEffect, useCallback } from "react";
-import { Search, Grid3X3, List } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Grid3X3, List } from "lucide-react";
 import { Dialog } from "radix-ui";
+import { motion, AnimatePresence } from "framer-motion";
 import Button from "@/components/Button";
 import Snackbar from "@/components/Snackbar";
 import Navbar from "@/components/layout/Navbar";
-import EquipmentCard from "../components/EquipmentCard";
 import StatusDropdown from "@/components/StatusDropdown";
-import ListEquipmentDialog from "../components/ListEquipmentDialog";
 import SearchBar from "@/components/SearchBar";
-import axios from "axios";
-import { motion, AnimatePresence } from "framer-motion";
+import useListingFeed from "@/hooks/useListingFeed";
+import { LISTING_PAGE_SIZE } from "@/constants/listing";
+import { EQUIPMENT_CATEGORIES } from "@/constants/equipment";
+import EquipmentCard from "../components/EquipmentCard";
+import ListEquipmentDialog from "../components/ListEquipmentDialog";
+import { getEquipment } from "../api";
 
-export default function Equipment() {
-  const categoryOptions = [
-    "tractor",
-    "harvester",
-    "tillage",
-    "seeding",
-    "irrigation",
-  ];
-  const [equipments, setEquipments] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
+export default function EquipmentPage() {
   const [viewMode, setViewMode] = useState("grid");
-  const [searchQuery, setSearchQuery] = useState("");
-  const base_url = import.meta.env.VITE_BASE_API;
+  const perPage = LISTING_PAGE_SIZE[viewMode];
+  const { items: equipments, loading, loadingMore, hasMore, error, filters, setCategory, setSearch, reload } =
+    useListingFeed(getEquipment, perPage);
 
-  const [filters, setFilters] = useState({
-    category: "all",
-    search: "",
-    page: 1,
-    limit: viewMode === "grid" ? 12 : 10,
-  });
-
-  const [snackbar, setSnackbar] = useState({
-    show: false,
-    header: "",
-    message: "",
-  });
-
-  const showSnackbar = (header, message) => {
-    setSnackbar({
-      show: true,
-      header,
-      message,
-    });
-  };
-
-  const hideSnackbar = () => {
-    setSnackbar((prev) => ({ ...prev, show: false }));
-  };
-
-const fetchEquipments = useCallback(
-  async (reset = false) => {
-    if (loading) return;
-
-    setLoading(true);
-    try {
-      const pageToFetch = reset ? 1 : filters.page;
-
-      const response = await axios.get(`${base_url}/api/equipment/`, {
-        params: {
-          page: pageToFetch,
-          limit: filters.limit,
-          ...(filters.category !== "all" && { category: filters.category }),
-          ...(filters.search && { search: filters.search }),
-        },
-      });
-
-      const equipmentsData = Array.isArray(response.data.data)
-        ? response.data.data
-        : [];
-
-      if (reset) {
-        setEquipments(equipmentsData);
-        setFilters((prev) => ({ ...prev, page: 2 })); // next page for future pagination
-      } else {
-        setEquipments((prev) => [...prev, ...equipmentsData]);
-        setFilters((prev) => ({ ...prev, page: prev.page + 1 }));
-      }
-
-      const { current_page, last_page } = response.data.pagination || {};
-      setHasMore(current_page < last_page);
-    } catch (error) {
-      console.error("Error fetching equipments:", error);
-      showSnackbar("Error", "Failed to load equipments. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  },
-  [filters, loading]
-);
-
+  const [snackbar, setSnackbar] = useState({ show: false, header: "", message: "" });
+  const showSnackbar = (header, message) => setSnackbar({ show: true, header, message });
 
   useEffect(() => {
-    fetchEquipments(true);
-  }, [filters.category, filters.search, filters.limit]);
+    if (error) showSnackbar("Error", "Failed to load equipment. Please try again.");
+  }, [error]);
 
-  const handleSearch = (search) => {
-    setFilters((prev) => ({ ...prev, search, page: 1 }));
-  };
-
-  const handleCategoryChange = (category) => {
-    setFilters((prev) => ({
-      ...prev,
-      category,
-      page: 1,
-    }));
-  };
-
-  const handleViewModeChange = (mode) => {
-    setViewMode(mode);
-    setFilters((prev) => ({
-      ...prev,
-      limit: mode === "grid" ? 12 : 10,
-      page: 1,
-    }));
-  };
-
-  const loadMore = () => {
-    if (!loading && hasMore) {
-      setFilters((prev) => ({ ...prev, page: (prev.page || 1) + 1 }));
-      fetchEquipments();
-    }
-  };
-
-  const handleContactFarmer = (equipment) => {
+  // Temporary until the contact flow (Phase 3) replaces this button
+  const handleContactSeller = (equipment) => {
     showSnackbar(
-      "Contact Farmer",
-      `Contacting ${equipment.farmer.name} about ${equipment.name}`
+      "Contact Seller",
+      `Contacting ${equipment.user?.name ?? "the seller"} about ${equipment.title}`
     );
   };
-
-  // Infinite scroll
-  useEffect(() => {
-    const handleScroll = () => {
-      if (
-        window.innerHeight + document.documentElement.scrollTop >=
-        document.documentElement.offsetHeight - 1000
-      ) {
-        loadMore();
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [loading, hasMore]);
 
   return (
     <div className="min-h-screen bg-white">
@@ -155,16 +43,14 @@ const fetchEquipments = useCallback(
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">
-                Farm Equipment Marketplace
-              </h1>
+              <h1 className="text-3xl font-bold text-gray-900">Farm Equipment Marketplace</h1>
               <p className="text-gray-600 mt-1">
                 Rent or buy reliable farm equipment directly from farmers
               </p>
             </div>
             <Dialog.Root>
               <Dialog.Trigger asChild></Dialog.Trigger>
-              <ListEquipmentDialog onListed={() => fetchEquipments(true)} />
+              <ListEquipmentDialog onListed={reload} />
             </Dialog.Root>
           </div>
         </div>
@@ -173,17 +59,13 @@ const fetchEquipments = useCallback(
       {/* Search and Filters */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-          <SearchBar onSearch={handleSearch} />
+          <SearchBar onSearch={setSearch} />
 
           <div className="flex items-center gap-4">
             <StatusDropdown
-              selectedStatus={
-                filters.category === "all" ? "" : filters.category
-              }
-              onStatusChange={(category) =>
-                handleCategoryChange(category || "all")
-              }
-              options={categoryOptions}
+              selectedStatus={filters.category === "all" ? "" : filters.category}
+              onStatusChange={setCategory}
+              options={EQUIPMENT_CATEGORIES}
               includeAllOption={true}
             />
 
@@ -191,7 +73,7 @@ const fetchEquipments = useCallback(
               <Button
                 variant={viewMode === "grid" ? "default" : "ghost"}
                 size="sm"
-                onClick={() => handleViewModeChange("grid")}
+                onClick={() => setViewMode("grid")}
                 className="px-2 py-1.5"
               >
                 <Grid3X3 className="w-4 h-4" />
@@ -199,7 +81,7 @@ const fetchEquipments = useCallback(
               <Button
                 variant={viewMode === "list" ? "default" : "ghost"}
                 size="sm"
-                onClick={() => handleViewModeChange("list")}
+                onClick={() => setViewMode("list")}
                 className="px-2 py-1.5"
               >
                 <List className="w-4 h-4" />
@@ -213,16 +95,14 @@ const fetchEquipments = useCallback(
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
         <div
           className={`grid gap-6 ${
-            viewMode === "grid"
-              ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
-              : "grid-cols-1"
+            viewMode === "grid" ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
           }`}
         >
           <AnimatePresence>
             {loading
-              ? Array.from({ length: filters.limit }).map((_, index) => (
+              ? Array.from({ length: perPage }).map((_, index) => (
                   <motion.div
-                    key={index}
+                    key={`skeleton-${index}`}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
@@ -238,38 +118,36 @@ const fetchEquipments = useCallback(
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.3 }}
                   >
-                    <EquipmentCard
-                      equipment={equipment}
-                      onContactFarmer={handleContactFarmer}
-                      showManufacturingDate={true} // 👈 Added support for manufacturing date
-                    />
+                    <EquipmentCard equipment={equipment} onContactSeller={handleContactSeller} />
                   </motion.div>
                 ))}
           </AnimatePresence>
         </div>
 
+        {loadingMore && (
+          <p className="text-center text-gray-500 mt-8">Loading more equipment...</p>
+        )}
+
         {!hasMore && equipments.length > 0 && !loading && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-center mt-8"
-          >
-            <p className="text-gray-600">No more equipments to load</p>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center mt-8">
+            <p className="text-gray-600">No more equipment to load</p>
           </motion.div>
         )}
 
+        {/* Empty state */}
         {equipments.length === 0 && !loading && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-center mt-12"
-          >
-            <p className="text-gray-600 text-lg">
-              No equipments found matching your criteria
-            </p>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center mt-12">
+            <p className="text-gray-600 text-lg">No equipment found matching your criteria</p>
           </motion.div>
         )}
       </main>
+
+      <Snackbar
+        show={snackbar.show}
+        onClose={() => setSnackbar((prev) => ({ ...prev, show: false }))}
+        header={snackbar.header}
+        message={snackbar.message}
+      />
     </div>
   );
 }

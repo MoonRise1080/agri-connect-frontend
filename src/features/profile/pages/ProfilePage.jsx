@@ -1,15 +1,13 @@
 
 import React, { useState, useEffect } from "react";
 import { MapPin, Mail, IdCard } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import InputField from "@/components/InputField";
 import Button from "@/components/Button";
 
-const base_url = import.meta.env.VITE_BASE_API || "";
-const API_BASE_URL = `${base_url}/api`;
+import { useAuth } from "@/context/authContext";
+import { getProfile, updateProfile } from "../api";
 
 
 export default function UserProfile() {
@@ -22,23 +20,15 @@ export default function UserProfile() {
   });
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
-
-  const token = localStorage.getItem("token");
+  const { refreshUser } = useAuth();
 
   // Load user profile
   useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const res = await axios.get(`${API_BASE_URL}/profile`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setUser(res.data);
-      } catch (err) {
-        console.error("Failed to load profile:", err);
-      }
-    };
-    fetchProfile();
+    getProfile()
+      .then(setUser)
+      .catch(() => {
+        // A 401 is handled by the API client (redirect to login)
+      });
   }, []);
 
   const handleChange = (e) => {
@@ -49,22 +39,12 @@ export default function UserProfile() {
   const handleSave = async () => {
     setLoading(true);
     try {
-      const res = await axios.put(
-        `${API_BASE_URL}/profile/update`,
-        {
-          nid: user.nid,
-          location: user.location,
-        },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      setUser(res.data.user);
+      const updated = await updateProfile({ nid: user.nid, location: user.location });
+      setUser(updated);
       setEditMode(false);
-      console.log("Profile updated successfully.");
-    } catch (err) {
-      console.error("Failed to update profile:", err);
+      refreshUser();
+    } catch {
+      // Field errors will be shown by the new profile form (Phase 1)
     } finally {
       setLoading(false);
 

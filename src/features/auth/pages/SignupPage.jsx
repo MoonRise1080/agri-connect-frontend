@@ -1,16 +1,17 @@
 import React, { useState } from "react";
 import InputField from "@/components/InputField";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { User, Mail, Lock, MailCheck } from "lucide-react";
 import LoadingScreen from "@/components/LoadingScreen";
 import { motion, AnimatePresence } from "framer-motion";
 import Snackbar from "@/components/Snackbar";
-import axios from "axios";
-
-const base_url = import.meta.env.VITE_BASE_API;
+import { getErrorMessage } from "@/lib/apiClient";
+import { register } from "../api";
 
 const Signup = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get("redirect");
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -38,8 +39,8 @@ const Signup = () => {
     if (
       !name.trim() ||
       !email.trim() ||
-      !password.trim() ||
-      !confirmPassword.trim()
+      !password ||
+      !confirmPassword
     ) {
       setSnackbar({
         show: true,
@@ -70,17 +71,8 @@ const Signup = () => {
     try {
       setStep("loading");
 
-      const res = await axios.post(
-        `${base_url}/api/register`,
-        {
-          name: name.trim(),
-          email: email.trim(),
-          password: password.trim(),
-        },
-        { withCredentials: true }
-      );
-
-      console.log("Account created:", res.data);
+      // Passwords are sent exactly as typed (spaces are allowed)
+      await register({ name: name.trim(), email: email.trim(), password });
 
       setSnackbar({
         show: true,
@@ -89,17 +81,14 @@ const Signup = () => {
       });
 
       setTimeout(() => {
-        navigate("/login");
+        navigate(redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : "/login");
       }, 2000);
     } catch (err) {
-      console.error(err.response?.data);
       setStep("create");
       setSnackbar({
         show: true,
         header: "Signup Failed",
-        message:
-          err.response?.data?.message ||
-          "Something went wrong, please try again.",
+        message: getErrorMessage(err, "Something went wrong, please try again."),
       });
     }
   };
@@ -114,8 +103,6 @@ const Signup = () => {
       });
       return;
     }
-
-    console.log("Email confirmed with token:", form.token);
 
     setStep("loading");
 

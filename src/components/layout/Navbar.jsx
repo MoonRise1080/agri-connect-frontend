@@ -1,35 +1,15 @@
 import { Link, useNavigate } from "react-router-dom";
 import Button from "@/components/Button";
-import axios from "axios";
-
-const base_url = import.meta.env.VITE_BASE_API;
+import { useAuth } from "@/context/authContext";
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const isLoggedIn = localStorage.getItem("token"); // check login by token
+  const { isAuthenticated: isLoggedIn, user, logout } = useAuth();
 
+  // Always ends the session locally, even if the server call fails
   const handleLogout = async () => {
-    try {
-      await axios.post(
-        `${base_url}/api/logout`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`, // send token
-          },
-        }
-      );
-
-      // Clear localStorage
-      localStorage.removeItem("token");
-      localStorage.removeItem("userId");
-      localStorage.removeItem("loggedIn");
-
-      // Redirect to Home
-      navigate("/");
-    } catch (err) {
-      console.error("Logout failed:", err.response?.data || err.message);
-    }
+    await logout();
+    navigate("/");
   };
 
   return (
@@ -93,9 +73,10 @@ export default function Navbar() {
           ) : (
             <>
               <Link to="/profile">
-                <img 
-                  src="/images/user-avatar.png" 
-                  className="h-10 w-10 rounded full border-2 border-green-600 hover:opacity-80 transition" 
+                <img
+                  src={user?.avatar_url || "/images/user-avatar.png"}
+                  alt="Profile"
+                  className="h-10 w-10 rounded-full border-2 border-green-600 hover:opacity-80 transition"
                 />
               </Link>
               <Button variant="default" onClick={handleLogout}>

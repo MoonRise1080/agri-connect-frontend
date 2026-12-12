@@ -3,6 +3,7 @@ import Button from "@/components/Button";
 import { MapPin, Calendar, Package } from "lucide-react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import { toTitleCase } from "@/lib/format";
 
 export default function ProduceCard({ produce, onContactFarmer }) {
   const truncatedDescription =
@@ -10,15 +11,14 @@ export default function ProduceCard({ produce, onContactFarmer }) {
       ? produce.description.substring(0, 150) + "..."
       : produce.description;
 
-  const categoryDisplayName =
-    produce.category.charAt(0).toUpperCase() + produce.category.slice(1);
+  const categoryDisplayName = toTitleCase(produce.category);
 
   return (
     <Card className="group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200">
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
           <img
-            src={produce.image_urls[0] || "/placeholder.svg"}
+            src={produce.image_urls?.[0] || "/placeholder.svg"}
             alt={produce.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
           />
@@ -81,7 +81,7 @@ export default function ProduceCard({ produce, onContactFarmer }) {
         </div>
 
         <Button
-          onClick={() => onContactFarmer(produce)}
+          onClick={() => onContactFarmer?.(produce)}
           className="w-full bg-gray-900 hover:bg-gray-800 text-white py-2.5"
         >
           Contact Farmer

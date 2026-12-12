@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import BlogFormDialog from "../components/BlogFormDialog";
+import { useAuth } from "@/context/authContext";
+import { getBlogs, getBlogCategories } from "../api";
 
 
 const Blog = () => {
@@ -23,9 +25,8 @@ const Blog = () => {
 
   const navigate = useNavigate();
 
-  const base_url = import.meta.env.VITE_BASE_API;
-  const API_BASE_URL = `${base_url}/api`;
-  const userId = Number(localStorage.getItem("userId"));
+  const { user } = useAuth();
+  const userId = user?.id;
 
 
   // Fetch functions
@@ -38,15 +39,13 @@ const Blog = () => {
   ) => {
     try {
       setLoading(true);
-      let url = `${API_BASE_URL}/blogs?page=${page}&per_page=6`;
-
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (category !== "all")
-        url += `&category=${encodeURIComponent(category)}`;
-      if (myBlogs) url += `&user_id=${userId}`;
-
-      const response = await fetch(url);
-      const data = await response.json();
+      const data = await getBlogs({
+        page,
+        per_page: 6,
+        ...(search && { search }),
+        ...(category !== "all" && { category }),
+        ...(myBlogs && userId && { user_id: userId }),
+      });
 
       setBlogs(data.data || []);
       setCurrentPage(data.current_page || 1);
@@ -61,8 +60,7 @@ const Blog = () => {
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories`);
-      const data = await response.json();
+      const data = await getBlogCategories();
       setCategories(data || []);
     } catch (error) {
       console.error("Error fetching categories:", error);

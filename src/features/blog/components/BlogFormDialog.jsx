@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import { getErrorMessage } from "@/lib/apiClient";
+import { createBlog, updateBlog } from "../api";
 
 const BlogFormDialog = ({ isOpen, onClose, onBlogAdded, blogToEdit }) => {
   const [formData, setFormData] = useState({
@@ -12,7 +13,6 @@ const BlogFormDialog = ({ isOpen, onClose, onBlogAdded, blogToEdit }) => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
 
-  const base_url = import.meta.env.VITE_BASE_API;
   const categories = [
     "Market Update",
     "Farming Tips",
@@ -127,42 +127,24 @@ const BlogFormDialog = ({ isOpen, onClose, onBlogAdded, blogToEdit }) => {
         formDataToSend.append("category", formData.category);
       if (formData.image) formDataToSend.append("image", formData.image);
 
-      const token = localStorage.getItem("token");
-      const headers = {
-        "Content-Type": "multipart/form-data",
-        Authorization: `Bearer ${token}`,
-      };
-
-      let response;
+      let savedBlog;
       if (blogToEdit) {
-        // Update existing blog
-        response = await axios.post(
-          `${base_url}/api/blogs/${blogToEdit.id}?_method=PUT`,
-          formDataToSend,
-          { headers }
-        );
+        savedBlog = await updateBlog(blogToEdit.id, formDataToSend);
         alert("Blog updated successfully!");
       } else {
-        // Create new blog
-        response = await axios.post(`${base_url}/api/blogs`, formDataToSend, {
-          headers,
-        });
+        savedBlog = await createBlog(formDataToSend);
         alert("Blog created successfully!");
       }
 
       // Success - clean up and close
       resetForm();
-      onBlogAdded?.(response.data.data);
+      onBlogAdded?.(savedBlog);
     } catch (error) {
-      console.error("Error saving blog:", error);
 
       if (error.response?.data?.errors) {
         setErrors(error.response.data.errors);
       } else {
-        alert(
-          error.response?.data?.message ||
-            "Failed to save blog. Please try again."
-        );
+        alert(getErrorMessage(error, "Failed to save blog. Please try again."));
       }
     } finally {
       setLoading(false);
