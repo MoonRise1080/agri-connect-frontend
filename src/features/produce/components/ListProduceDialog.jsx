@@ -9,7 +9,7 @@ import { getErrorMessage } from "@/lib/apiClient";
 import { PRODUCE_CATEGORIES, PRODUCE_UNITS } from "@/constants/produce";
 import { createProduce } from "../api";
 
-export function ListProduceDialog({onListed}) {
+export function ListProduceDialog({ onListed }) {
   const [open, setOpen] = useState(false);
   const [errors, setErrors] = useState({});
   const [showSnackbar, setShowSnackbar] = useState(false);
@@ -181,7 +181,6 @@ export function ListProduceDialog({onListed}) {
       formDataToSend.append("location", formData.location);
       formDataToSend.append("harvest_date", formData.harvestDate);
 
-
       images.forEach((img) => {
         formDataToSend.append("images[]", img.file);
       });
@@ -209,6 +208,10 @@ export function ListProduceDialog({onListed}) {
       // optionally close dialog
       setOpen(false);
 
+      if (onListed) onListed();
+
+      // optionally close dialog
+      setOpen(false);
     } catch (error) {
       const msg = getErrorMessage(error, "Failed to list produce");
       setSnackbarMessage(msg);

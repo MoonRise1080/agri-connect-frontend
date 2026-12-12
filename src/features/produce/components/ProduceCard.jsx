@@ -6,6 +6,7 @@ import CardContent from "@mui/material/CardContent";
 import { toTitleCase } from "@/lib/format";
 
 export default function ProduceCard({ produce, onContactFarmer }) {
+  const navigate = useNavigate();
   const truncatedDescription =
     produce.description.length > 150
       ? produce.description.substring(0, 150) + "..."
@@ -14,7 +15,10 @@ export default function ProduceCard({ produce, onContactFarmer }) {
   const categoryDisplayName = toTitleCase(produce.category);
 
   return (
-    <Card className="group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200">
+    <Card
+      onClick={() => navigate(`/produce/${produce.id}`)}
+      className="cursor-pointer group hover:shadow-lg transition-shadow duration-200 bg-white border border-gray-200"
+    >
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
           <img

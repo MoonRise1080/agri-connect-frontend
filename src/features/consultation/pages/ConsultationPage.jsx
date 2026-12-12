@@ -12,18 +12,14 @@ import { getConsultations } from "../api";
 const ConsultationPage = () => {
   const [consultations, setConsultations] = useState([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-
-
-  // Fetch consultation history from backend
   const fetchConsultations = async () => {
     try {
-
       setLoading(true);
       setError(null);
+      if (!token) throw new Error("Not authenticated");
 
       const dataArray = await getConsultations();
       // Map backend fields to what ConsultationList expects
@@ -50,7 +46,6 @@ const ConsultationPage = () => {
       }
     } finally {
       setLoading(false);
-
     }
   };
 
@@ -58,61 +53,155 @@ const ConsultationPage = () => {
     fetchConsultations();
   }, []);
 
-  return (
-    <div className="flex flex-col items-center">
-      <Navbar />
-      <main className="flex-1 w-full bg-gray-50">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="min-h-screen bg-gray-50 p-6">
-            {/* Header */}
-            <br />
-            <div className="flex justify-between items-center mb-6 px-4 py-2">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-800">
-                  AI Agricultural Consultation
-                </h1>
-                <p className="text-gray-600">
-                  Get instant expert advice powered by artificial intelligence
-                </p>
-              </div>
-              <Button variant="default" onClick={() => setIsFormOpen(true)}>
-                New Consultation
-              </Button>
-            </div>
-            <br />
-            {/* Top Features */}
-            <div className="grid md:grid-cols-3 gap-4 mb-8">
-              <FeatureCard
-                logo={Camera}
-                header="Early Disease Detection"
-                subtext="Upload clear photos of affected leaves or plants for accurate diagnosis"
-              />
-              <FeatureCard
-                logo={Fish}
-                header="Pest Identification"
-                subtext="Include close-up images of insects or damage patterns for better results"
-              />
-              <FeatureCard
-                logo={Origami}
-                header="Soil Analysis"
-                subtext="Describe soil conditions, drainage, and recent weather patterns"
-              />
-            </div>
-            <br />
-            {/* Recent Consultations */}
+  const filtered =
+    filter === "all"
+      ? consultations
+      : consultations.filter((c) => c.status === filter);
 
-            <ConsultationList consultations={consultations} />
+  return (
+    <div className="min-h-screen flex flex-col bg-gray-50">
+      <Navbar />
+
+      <main className="flex-1 max-w-6xl mx-auto w-full px-4 py-8">
+        {/* ── Page header ── */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+              AI Agricultural Consultation
+            </h1>
+            <p className="text-gray-500 text-sm mt-1">
+              Get expert advice powered by AI — describe your issue or upload
+              photos
+            </p>
           </div>
+          <button
+            onClick={() => setIsFormOpen(true)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold
+                       text-white shadow-sm hover:shadow-md transition-all duration-150 flex-shrink-0"
+            style={{ background: "linear-gradient(135deg, #166534, #15803d)" }}
+          >
+            <Plus size={16} /> New Consultation
+          </button>
+        </div>
+
+        {/* ── Feature cards ── */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+          <FeatureCard
+            logo={Camera}
+            header="Photo Diagnosis"
+            subtext="Upload photos of affected plants for accurate visual analysis"
+          />
+          <FeatureCard
+            logo={Bug}
+            header="Pest Identification"
+            subtext="Identify insects and damage patterns with AI assistance"
+          />
+          <FeatureCard
+            logo={Sprout}
+            header="Growth & Soil"
+            subtext="Get advice on nutrients, water, and abnormal growth"
+          />
+        </div>
+
+        {/* ── Consultation list ── */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-800">
+              Your Consultations
+              {!loading && (
+                <span className="ml-2 text-sm font-normal text-gray-400">
+                  ({filtered.length})
+                </span>
+              )}
+            </h2>
+
+            {/* Status filter */}
+            <div className="flex gap-1 bg-white border border-gray-200 rounded-lg p-1">
+              {["all", "active", "completed"].map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setFilter(f)}
+                  className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors
+                                    ${
+                                      filter === f
+                                        ? "bg-green-600 text-white"
+                                        : "text-gray-500 hover:text-gray-800"
+                                    }`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Loading */}
+          {loading && (
+            <div className="flex items-center justify-center py-20 text-gray-400">
+              <Loader2 size={28} className="animate-spin mr-3" />
+              <span>Loading consultations...</span>
+            </div>
+          )}
+
+          {/* Error */}
+          {error && !loading && (
+            <div
+              className="flex items-center gap-3 bg-red-50 border border-red-200
+                            rounded-xl px-5 py-4 text-red-700 text-sm"
+            >
+              <AlertCircle size={18} className="flex-shrink-0" />
+              {error}
+            </div>
+          )}
+
+          {/* Empty state */}
+          {!loading && !error && filtered.length === 0 && (
+            <div className="text-center py-20 text-gray-400">
+              <Leaf size={40} className="mx-auto mb-3 opacity-30" />
+              <p className="font-medium text-gray-500">No consultations yet</p>
+              <p className="text-sm mt-1">
+                Start your first consultation to get AI-powered advice
+              </p>
+              <button
+                onClick={() => setIsFormOpen(true)}
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl
+                                 text-sm font-medium text-green-700 border border-green-200
+                                 hover:bg-green-50 transition-colors"
+              >
+                <Plus size={15} /> New Consultation
+              </button>
+            </div>
+          )}
+
+          {/* Cards grid */}
+          {!loading && !error && filtered.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filtered.map((c) => (
+                <ConsultationCard
+                  key={c.id}
+                  consultation={c}
+                  onClick={() => navigate(`/ai-consultation/${c.id}`)}
+                />
+              ))}
+            </div>
+          )}
         </div>
         <NewConsultationDialog
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
-
-          onSuccess={fetchConsultations} 
-
+          onSuccess={fetchConsultations}
         />
       </main>
+
       <Footer />
+
+      <NewConsultation
+        isOpen={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        onSuccess={() => {
+          setIsFormOpen(false);
+          fetchConsultations();
+        }}
+      />
     </div>
   );
 };
