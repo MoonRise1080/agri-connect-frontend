@@ -7,6 +7,8 @@ export default function InputField({
   value,
   onChange,
   required = false,
+  disabled = false,
+  placeholder,
   textarea = false,
   icon: Icon,
 }) {
@@ -28,7 +30,9 @@ export default function InputField({
               e.target.style.height = e.target.scrollHeight + "px"; // resize
             }}
             required={required}
-            className=" bg-surface w-full rounded-lg border border-gray-300 p-2 pl-10 focus:ring-2 focus:ring-green-500 focus:outline-none"
+            disabled={disabled}
+            placeholder={placeholder}
+            className=" bg-surface w-full rounded-lg border border-gray-300 p-2 pl-10 focus:ring-2 focus:ring-green-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           />
         ) : (
           <input
@@ -37,7 +41,9 @@ export default function InputField({
             value={value}
             onChange={onChange}
             required={required}
-            className=" bg-surface w-full rounded-lg border border-gray-300 p-2 pl-10 focus:ring-2 focus:ring-green-500 focus:outline-none"
+            disabled={disabled}
+            placeholder={placeholder}
+            className=" bg-surface w-full rounded-lg border border-gray-300 p-2 pl-10 focus:ring-2 focus:ring-green-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           />
         )}
 

@@ -1,169 +1,148 @@
-
-import React, { useState, useEffect } from "react";
-import { MapPin, Mail, IdCard } from "lucide-react";
+import { useState } from "react";
+import { CalendarDays, CheckCircle2, Mail, Pencil } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import InputField from "@/components/InputField";
 import Button from "@/components/Button";
-
 import { useAuth } from "@/context/authContext";
-import { getProfile, updateProfile } from "../api";
+import { useI18n } from "@/i18n/languageContext";
+import { AVATAR } from "@/constants/profile";
+import ProfileForm from "../components/ProfileForm";
+import ProfileCompletionBanner from "../components/ProfileCompletionBanner";
 
+/** One read-only row: label and value, or "Not added" (amber when the field is required). */
+function DetailRow({ label, value, required = false }) {
+  const { t } = useI18n();
+  return (
+    <div className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-3 sm:gap-4">
+      <dt className="text-sm font-semibold text-gray-700">{label}</dt>
+      <dd className="text-gray-900 sm:col-span-2">
+        {value || (
+          <span className={required ? "font-medium text-harvest-700" : "text-gray-600"}>
+            {t("profile.notAdded")}
+          </span>
+        )}
+      </dd>
+    </div>
+  );
+}
 
-export default function UserProfile() {
-  const [user, setUser] = useState({
-    name: "",
-    email: "",
+function DetailSection({ title, children }) {
+  return (
+    <section className="border-b border-gray-200 py-6 first:pt-0 last:border-b-0 last:pb-0">
+      <h2 className="mb-1 text-base font-semibold text-gray-900">{title}</h2>
+      <dl className="divide-y divide-gray-200">{children}</dl>
+    </section>
+  );
+}
 
-    nid: "",
-    location: "",
-  });
-  const [editMode, setEditMode] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const { refreshUser } = useAuth();
+/** "+8801712345678" → "+880 1712-345678" */
+function formatPhone(phone) {
+  const match = /^\+880(\d{4})(\d{6})$/.exec(phone ?? "");
+  return match ? `+880 ${match[1]}-${match[2]}` : phone;
+}
 
-  // Load user profile
-  useEffect(() => {
-    getProfile()
-      .then(setUser)
-      .catch(() => {
-        // A 401 is handled by the API client (redirect to login)
-      });
-  }, []);
+/**
+ * /profile (FE-1.3.1): the user's details, and the profile edit menu (ProfileForm,
+ * avatar included). The API never returns the full NID, only `nid_masked`.
+ */
+export default function ProfilePage() {
+  const { user, isProfileComplete } = useAuth();
+  const { t, lang } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setUser((prev) => ({ ...prev, [name]: value }));
-  };
+  const memberSince = user.created_at
+    ? new Date(user.created_at).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { month: "long", year: "numeric" })
+    : null;
 
-  const handleSave = async () => {
-    setLoading(true);
-    try {
-      const updated = await updateProfile({ nid: user.nid, location: user.location });
-      setUser(updated);
-      setEditMode(false);
-      refreshUser();
-    } catch {
-      // Field errors will be shown by the new profile form (Phase 1)
-    } finally {
-      setLoading(false);
-
-    }
+  const startEditing = () => {
+    setSaved(false);
+    setEditing(true);
   };
 
   return (
-    <div className="min-h-screen bg-green-50">
-
+    <div className="flex min-h-screen flex-col bg-gray-100 dark:bg-page">
       <Navbar />
+      <ProfileCompletionBanner />
 
-      <main className="max-w-6xl mx-auto py-12 px-6 space-y-12 bg-gradient-to-br from-blue-50 to-green-50">
-        {/* Badge */}
-        <div className="flex justify-center mb-6">
-          <div className="inline-flex items-center bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-medium mb-6">
-            <span className="mr-2">👤</span>
-            Farmer Profile
+      {/* Header band, same as the other pages */}
+      <header className="border-b border-gray-200 bg-surface">
+        <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
+          <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-green-500 bg-gray-100">
+            <img src={user.avatar_url || AVATAR.fallback} alt={t("profile.avatarAlt")} className="h-full w-full object-cover" />
           </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-3xl font-bold text-gray-900">{user.name}</h1>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-700">
+              <span className="flex items-center gap-1.5">
+                <Mail className="h-4 w-4 text-green-600" aria-hidden="true" />
+                {user.email}
+              </span>
+              {memberSince && (
+                <span className="flex items-center gap-1.5">
+                  <CalendarDays className="h-4 w-4 text-green-600" aria-hidden="true" />
+                  {t("profile.memberSince")} {memberSince}
+                </span>
+              )}
+              {isProfileComplete && (
+                <span className="flex items-center gap-1.5 font-medium text-green-700">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  {t("profile.completeBadge")}
+                </span>
+              )}
+            </div>
+          </div>
+          {!editing && (
+            <Button onClick={startEditing} className="inline-flex items-center gap-2 self-start rounded-md bg-green-600 px-4 py-2 font-semibold text-white hover:bg-brand-700 sm:self-auto">
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              {t("profile.edit")}
+            </Button>
+          )}
         </div>
+      </header>
 
-        {/* Profile Header */}
-        <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-lg border border-green-200">
-          <div className="flex flex-col items-center gap-6">
-            {/* Avatar */}
-            <div className="flex flex-col items-center space-y-2 mb-4">
-              <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-green-500">
-                <img
-                  src={"/images/user-avatar.png"}
-                  alt="avatar"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+        {saved && (
+          <p role="status" className="mb-6 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm font-medium text-green-800">
+            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            {t("profile.savedMessage")}
+          </p>
+        )}
 
-            {/* User Info */}
-            <div className="flex-1 text-center">
-              <h1 className="text-2xl font-semibold text-green-800 mb-2">
-                {user.name}
-              </h1>
-              <div className="flex flex-col sm:flex-row gap-4 mb-3 justify-center">
-                <div className="flex items-center gap-2 text-green-700">
-                  <Mail className="h-4 w-4" />
-                  <span>{user.email}</span>
-                </div>
-                <div className="flex items-center gap-2 text-green-700">
-                  <MapPin className="h-4 w-4" />
-                  <span>{user.location}</span>
-                </div>
-                <div className="flex items-center gap-2 text-green-700">
-                  <IdCard className="h-4 w-4" />
-                  <span>{user.nid}</span>
-                </div>
-              </div>
-
-              {/* Buttons */}
-              <div className="mt-4 flex gap-4 justify-center">
-                {!editMode ? (
-                  <Button variant="primary" onClick={() => setEditMode(true)}>
-                    Edit Profile
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      variant="primary"
-                      onClick={handleSave}
-                      disabled={loading}
-                    >
-                      {loading ? "Saving..." : "Save"}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      onClick={() => setEditMode(false)}
-                      disabled={loading}
-                    >
-                      Cancel
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Edit Form */}
-          {editMode && (
-            <div className="bg-surface rounded-2xl shadow-md p-8 space-y-6 mt-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <InputField
-                  label="Full Name"
-                  name="name"
-                  value={user.name ?? ""}
-                  onChange={handleChange}
-                  disabled
+        <div className="rounded-xl border border-gray-300 bg-surface p-6 shadow-md sm:p-8">
+          {editing ? (
+            <ProfileForm
+              key={user.id}
+              user={user}
+              onCancel={() => setEditing(false)}
+              onSaved={() => {
+                setEditing(false);
+                setSaved(true);
+              }}
+            />
+          ) : (
+            <>
+              <DetailSection title={t("profile.sectionIdentity")}>
+                <DetailRow label={t("profile.phone")} value={formatPhone(user.phone)} required />
+                <DetailRow label={t("profile.nid")} value={user.nid_masked} required />
+              </DetailSection>
+              <DetailSection title={t("profile.sectionAddress")}>
+                <DetailRow label={t("profile.division")} value={user.division} required />
+                <DetailRow label={t("profile.district")} value={user.district} required />
+                <DetailRow label={t("profile.upazila")} value={user.upazila} />
+                <DetailRow label={t("profile.addressLine")} value={user.address_line} required />
+              </DetailSection>
+              <DetailSection title={t("profile.sectionPrivacy")}>
+                <DetailRow
+                  label={t("profile.showPhone")}
+                  value={user.show_phone_on_listings ? t("profile.shown") : t("profile.hidden")}
                 />
-                <InputField
-                  label="Email"
-                  name="email"
-                  value={user.email ?? ""}
-                  onChange={handleChange}
-                  disabled
-                />
-                <InputField
-                  label="Location"
-                  name="location"
-                  value={user.location ?? ""}
-                  onChange={handleChange}
-                />
-                <InputField
-                  label="NID"
-                  name="nid"
-                  value={user.nid ?? ""}
-                  onChange={handleChange}
-                />
-              </div>
-            </div>
+              </DetailSection>
+            </>
           )}
         </div>
       </main>
       <Footer />
-
     </div>
   );
 }

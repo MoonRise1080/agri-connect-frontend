@@ -4,18 +4,28 @@ import InputField from "@/components/InputField";
 import { useAuth } from "@/context/authContext";
 import { getErrorMessage } from "@/lib/apiClient";
 import { login as loginRequest } from "../api";
+import ForgotPasswordForm from "./ForgotPasswordForm";
 
 /**
  * Logs the user in. `onSuccess` runs after the session is stored
  * (the navbar popover reloads the page, the /login page navigates to its redirect).
+ *
+ * "Forgot Password?" swaps the form for the reset-link step in the same box (FE-1.4, FQ5).
+ * `onViewChange("login" | "forgot")` lets the host change its title.
  */
-export default function LoginForm({ onSuccess, submitLabel = "Log In" }) {
+export default function LoginForm({ onSuccess, submitLabel = "Log In", initialView = "login", initialEmail = "", onViewChange }) {
   const { login } = useAuth();
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ email: initialEmail, password: "" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [resetNotice, setResetNotice] = useState(false);
+  const [view, setView] = useState(initialView);
+
+  const switchView = (next) => {
+    setView(next);
+    setError("");
+    onViewChange?.(next);
+  };
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -40,6 +50,10 @@ export default function LoginForm({ onSuccess, submitLabel = "Log In" }) {
       setSubmitting(false);
     }
   };
+
+  if (view === "forgot") {
+    return <ForgotPasswordForm initialEmail={form.email.trim()} onBack={() => switchView("login")} />;
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate>
@@ -70,18 +84,14 @@ export default function LoginForm({ onSuccess, submitLabel = "Log In" }) {
             />
             Show password
           </label>
-          {/* Placeholder until password reset is built (FE-1.4 / BE-1.8) */}
           <button
             type="button"
-            onClick={() => setResetNotice(true)}
+            onClick={() => switchView("forgot")}
             className="font-semibold text-green-700 hover:underline"
           >
             Forgot Password?
           </button>
         </div>
-        {resetNotice && (
-          <p className="text-xs text-gray-500">Password reset is coming soon.</p>
-        )}
       </div>
 
       {error && (
