@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
-import Navbar from "../components/Navbar.jsx";
-import Footer from "../components/Footer.jsx";
-import AddBlog from "../components/AddBlog.jsx";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import BlogFormDialog from "../components/BlogFormDialog";
 
 const BlogDetails = () => {
   const { id } = useParams();
@@ -310,7 +310,7 @@ const BlogDetails = () => {
       </main>
 
       {/* Edit Blog Modal */}
-      <AddBlog
+      <BlogFormDialog
         isOpen={showEditModal}
         onClose={handleCloseEdit}
         onBlogAdded={handleBlogUpdated}

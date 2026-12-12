@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import InputField from "../components/InputField";
+import InputField from "@/components/InputField";
 import { useNavigate } from "react-router-dom";
 import { Mail, Lock } from "lucide-react";
-import Snackbar from "../components/Snackbar";
-import LoadingScreen from "../components/LoadingScreen";
+import Snackbar from "@/components/Snackbar";
+import LoadingScreen from "@/components/LoadingScreen";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 

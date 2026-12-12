@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Dialog } from "radix-ui";
-import StatusDropdown from "../components/StatusDropdown";
-import Snackbar from "../components/Snackbar";
-import InputField from "../components/InputField";
-import Button from "../components/Button";
+import StatusDropdown from "@/components/StatusDropdown";
+import Snackbar from "@/components/Snackbar";
+import InputField from "@/components/InputField";
+import Button from "@/components/Button";
 import { Plus, Upload, X } from "lucide-react";
 import axios from "axios";
 

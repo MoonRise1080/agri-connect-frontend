@@ -1,7 +1,7 @@
-import Footer from "../components/Footer";
-import Navbar from "../components/Navbar";
-import Button from "../components/Button";
-import HeroCarousel from "../components/HomepageCarousel";
+import Footer from "@/components/layout/Footer";
+import Navbar from "@/components/layout/Navbar";
+import Button from "@/components/Button";
+import HeroCarousel from "../components/HeroCarousel";
 
 const Home = () => {
   return (

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 
 import { useNavigate } from "react-router-dom";
-import Navbar from "../components/Navbar.jsx";
-import Footer from "../components/Footer.jsx";
-import AddBlog from "../components/AddBlog.jsx";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import BlogFormDialog from "../components/BlogFormDialog";
 
 
 const Blog = () => {
@@ -367,7 +367,7 @@ const Blog = () => {
 
       {/* Add/Edit Blog Modal */}
 
-      <AddBlog
+      <BlogFormDialog
         isOpen={showAddBlog}
         onClose={handleCloseAddBlog}
         onBlogAdded={handleBlogAdded}

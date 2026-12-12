@@ -1,11 +1,17 @@
 import { useState, useEffect, useCallback } from "react";
 import { Search, Grid3X3, List, Plus } from "lucide-react";
-import Button from "../components/Button";
-import InputField from "../components/Button";
-import Snackbar from "../components/Snackbar";
-import Navbar from "../components/Navbar";
-import ProduceCard from "../components/ProductCard";
-import StatusDropdown from "../components/StatusDropdown";
+import { Dialog } from "radix-ui";
+import Button from "@/components/Button";
+import InputField from "@/components/Button";
+import Snackbar from "@/components/Snackbar";
+import Navbar from "@/components/layout/Navbar";
+import ProduceCard from "../components/ProduceCard";
+import StatusDropdown from "@/components/StatusDropdown";
+import ListProduceDialog from "../components/ListProduceDialog";
+import { Send } from "lucide-react";
+import SearchBar from "@/components/SearchBar";
+import axios from "axios";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function Produce() {
   const categoryOptions = ["vegetables", "grains", "fruits", "leafy-greens"];
@@ -13,6 +19,9 @@ export default function Produce() {
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [viewMode, setViewMode] = useState("grid");
+  const [searchQuery, setSearchQuery] = useState("");
+  const base_url = import.meta.env.VITE_BASE_API;
+
   const [filters, setFilters] = useState({
     category: "all",
     search: "",
@@ -38,41 +47,46 @@ export default function Produce() {
   };
 
   const fetchProduces = useCallback(
-    async (reset = false) => {
-      if (loading) return;
+  async (reset = false) => {
+    if (loading) return;
 
-      setLoading(true);
-      try {
-        const queryParams = new URLSearchParams({
-          page: reset ? "1" : filters.page?.toString() || "1",
-          limit: filters.limit?.toString() || "12",
-          ...(filters.category &&
-            filters.category !== "all" && { category: filters.category }),
+    setLoading(true);
+    try {
+      const pageToFetch = reset ? 1 : filters.page;
+
+      const response = await axios.get(`${base_url}/api/produces/`, {
+        params: {
+          page: pageToFetch,
+          limit: filters.limit,
+          ...(filters.category !== "all" && { category: filters.category }),
           ...(filters.search && { search: filters.search }),
-        });
+        },
+      });
 
-        const response = await fetch(
-          `https://rickandmortyapi.com/api/character/${queryParams}`
-        );
-        const data = await response.json();
+      const producesData = Array.isArray(response.data.data)
+        ? response.data.data
+        : [];
 
-        if (reset) {
-          setProduces(data.items);
-          setFilters((prev) => ({ ...prev, page: 1 }));
-        } else {
-          setProduces((prev) => [...prev, ...data.items]);
-        }
-
-        setHasMore(data.hasMore);
-      } catch (error) {
-        console.error("Error fetching produces:", error);
-        showSnackbar("Error", "Failed to load produces. Please try again.");
-      } finally {
-        setLoading(false);
+      if (reset) {
+        setProduces(producesData);
+        setFilters((prev) => ({ ...prev, page: 2 })); // next page for future pagination
+      } else {
+        setProduces((prev) => [...prev, ...producesData]);
+        setFilters((prev) => ({ ...prev, page: prev.page + 1 }));
       }
-    },
-    [filters, loading]
-  );
+
+      const { current_page, last_page } = response.data.pagination || {};
+      setHasMore(current_page < last_page);
+    } catch (error) {
+      console.error("Error fetching produces:", error);
+      showSnackbar("Error", "Failed to load produces. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  },
+  [filters, loading]
+);
+
 
   useEffect(() => {
     fetchProduces(true);
@@ -143,10 +157,10 @@ export default function Produce() {
                 Connect directly with farmers for the freshest produce
               </p>
             </div>
-            <Button className="self-start lg:self-auto bg-gray-900 hover:bg-gray-800 text-white px-6 py-2.5">
-              <Plus className="w-4 h-4 mr-2" />
-              List Your Produce
-            </Button>
+            <Dialog.Root>
+              <Dialog.Trigger asChild></Dialog.Trigger>
+              <ListProduceDialog onListed={() => fetchProduces(true)} />
+            </Dialog.Root>
           </div>
         </div>
       </header>
@@ -154,20 +168,7 @@ export default function Produce() {
       {/* Search and Filters */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-          <div className="flex-1 max-w-2xl">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-              <InputField
-                label="Search produce, farmer, or location..."
-                type="text"
-                name="search"
-                value={filters.search || ""}
-                onChange={(e) => handleSearch(e.target.value)}
-                icon={Search}
-                className="pl-10 py-3 text-base border-gray-300 focus:border-gray-400 focus:ring-gray-400"
-              />
-            </div>
-          </div>
+          <SearchBar onSearch={handleSearch} />
 
           <div className="flex items-center gap-4">
             <StatusDropdown
@@ -203,11 +204,9 @@ export default function Produce() {
         </div>
 
         {/* Results count */}
-        <div className="mt-4">
-          <p className="text-gray-600">Showing {produces.length} results</p>
-        </div>
       </div>
 
+      {/* Products Grid */}
       {/* Products Grid */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
         <div
@@ -217,40 +216,58 @@ export default function Produce() {
               : "grid-cols-1"
           }`}
         >
-          {produces.map((produce) => (
-            <ProduceCard
-              key={produce.id}
-              produce={produce}
-              onContactFarmer={handleContactFarmer}
-            />
-          ))}
+          <AnimatePresence>
+            {loading
+              ? Array.from({ length: filters.limit }).map((_, index) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.3, delay: index * 0.05 }}
+                    className="rounded-lg bg-gray-100 h-64 animate-pulse"
+                  />
+                ))
+              : produces.map((produce) => (
+                  <motion.div
+                    key={produce.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <ProduceCard
+                      produce={produce}
+                      onContactFarmer={handleContactFarmer}
+                    />
+                  </motion.div>
+                ))}
+          </AnimatePresence>
         </div>
 
-        {loading && (
-          <div className="flex justify-center mt-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
-          </div>
-        )}
-
-        {!hasMore && produces.length > 0 && (
-          <div className="text-center mt-8">
+        {/* Optional "No more produces" text */}
+        {!hasMore && produces.length > 0 && !loading && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-center mt-8"
+          >
             <p className="text-gray-600">No more produces to load</p>
-          </div>
+          </motion.div>
         )}
 
+        {/* Empty state */}
         {produces.length === 0 && !loading && (
-          <div className="text-center mt-12">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-center mt-12"
+          >
             <p className="text-gray-600 text-lg">
               No produces found matching your criteria
             </p>
-          </div>
+          </motion.div>
         )}
-        <Snackbar
-          show={snackbar.show}
-          onClose={hideSnackbar}
-          header={snackbar.header}
-          message={snackbar.message}
-        />
       </main>
     </div>
   );

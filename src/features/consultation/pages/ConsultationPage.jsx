@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
-import FeatureCard from "../components/AI_Consultation/FeatureCard";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import FeatureCard from "../components/FeatureCard";
 import { Badge, Origami, Camera, Fish } from "lucide-react";
-import Button from "../components/Button";
-import ConsultationList from "../components/AI_Consultation/ConsultationList";
-import NewConsultation from "../components/AI_Consultation/NewConsultation";
+import Button from "@/components/Button";
+import ConsultationList from "../components/ConsultationList";
+import NewConsultationDialog from "../components/NewConsultationDialog";
 //import { CheckCircle, Loader2 } from "lucide-react";
 
-export const AI_Consultation = () => {
+const ConsultationPage = () => {
   const [consultations, setConsultations] = useState([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
@@ -114,11 +114,11 @@ export const AI_Consultation = () => {
             <ConsultationList consultations={consultations} />
           </div>
         </div>
-        <NewConsultation
+        <NewConsultationDialog
           isOpen={isFormOpen}
           onClose={() => setIsFormOpen(false)}
 
-          onSuccess={fetchConsultations} // ✅ fixed: matches NewConsultation
+          onSuccess={fetchConsultations} 
 
         />
       </main>
@@ -126,3 +126,4 @@ export const AI_Consultation = () => {
     </div>
   );
 };
+export default ConsultationPage;

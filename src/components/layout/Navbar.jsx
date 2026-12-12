@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import Button from "../components/Button";
+import Button from "@/components/Button";
 import axios from "axios";
 
 const base_url = import.meta.env.VITE_BASE_API;
@@ -94,7 +94,7 @@ export default function Navbar() {
             <>
               <Link to="/profile">
                 <img 
-                  src="/image/user-avater.png" 
+                  src="/images/user-avatar.png" 
                   className="h-10 w-10 rounded full border-2 border-green-600 hover:opacity-80 transition" 
                 />
               </Link>

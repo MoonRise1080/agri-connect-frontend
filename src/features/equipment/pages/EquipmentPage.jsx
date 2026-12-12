@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { Search, Grid3X3, List } from "lucide-react";
 import { Dialog } from "radix-ui";
-import Button from "../components/Button";
-import Snackbar from "../components/Snackbar";
-import Navbar from "../components/Navbar";
+import Button from "@/components/Button";
+import Snackbar from "@/components/Snackbar";
+import Navbar from "@/components/layout/Navbar";
 import EquipmentCard from "../components/EquipmentCard";
-import StatusDropdown from "../components/StatusDropdown";
-import ListEquipmentDialog from "./ListEquipmentDialog";
-import SearchBar from "../components/SearchBar";
+import StatusDropdown from "@/components/StatusDropdown";
+import ListEquipmentDialog from "../components/ListEquipmentDialog";
+import SearchBar from "@/components/SearchBar";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 

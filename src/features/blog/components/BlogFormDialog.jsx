@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 
-const AddBlog = ({ isOpen, onClose, onBlogAdded, blogToEdit }) => {
+const BlogFormDialog = ({ isOpen, onClose, onBlogAdded, blogToEdit }) => {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -398,4 +398,4 @@ const AddBlog = ({ isOpen, onClose, onBlogAdded, blogToEdit }) => {
   );
 };
 
-export default AddBlog;
+export default BlogFormDialog;

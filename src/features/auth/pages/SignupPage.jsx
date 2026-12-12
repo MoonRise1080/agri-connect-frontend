@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import InputField from "../components/InputField";
+import InputField from "@/components/InputField";
 import { useNavigate } from "react-router-dom";
 import { User, Mail, Lock, MailCheck } from "lucide-react";
-import LoadingScreen from "../components/LoadingScreen";
+import LoadingScreen from "@/components/LoadingScreen";
 import { motion, AnimatePresence } from "framer-motion";
-import Snackbar from "../components/Snackbar";
+import Snackbar from "@/components/Snackbar";
 import axios from "axios";
 
 const base_url = import.meta.env.VITE_BASE_API;

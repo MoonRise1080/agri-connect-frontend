@@ -3,10 +3,10 @@ import React, { useState, useEffect } from "react";
 import { MapPin, Mail, IdCard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import Navbar from "../components/Navbar.jsx";
-import Footer from "../components/Footer.jsx";
-import InputField from "../components/InputField.jsx";
-import Button from "../components/Button.jsx";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import InputField from "@/components/InputField";
+import Button from "@/components/Button";
 
 const base_url = import.meta.env.VITE_BASE_API || "";
 const API_BASE_URL = `${base_url}/api`;
@@ -92,7 +92,7 @@ export default function UserProfile() {
             <div className="flex flex-col items-center space-y-2 mb-4">
               <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-green-500">
                 <img
-                  src={"/image/user-avater.png"}
+                  src={"/images/user-avatar.png"}
                   alt="avatar"
                   className="w-full h-full object-cover"
                 />

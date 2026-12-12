@@ -1,5 +1,5 @@
 import Chip from "@mui/material/Chip";
-import Button from "./Button";
+import Button from "@/components/Button";
 import { MapPin, Calendar, Package } from "lucide-react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
