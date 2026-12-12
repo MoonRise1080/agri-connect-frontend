@@ -1,47 +1,51 @@
-import Home from "./pages/Home.jsx";
-import Login from "./pages/Login.jsx";
-import Signup from "./pages/Signup.jsx";
-import Produce from "./pages/Produce.jsx";
-import { AI_Consultation } from "./pages/AI_Consultation.jsx";
-import ConsultationView from "./pages/ConsultationView.jsx";
-import BlogDetails from "./pages/BlogDetails.jsx";
-import Blog from "./pages/Blog.jsx";
-
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import UserProfile from "./pages/UserProfile.jsx";
-import Equipment from "./pages/Equipment.jsx";
-import ProduceDetails from "./pages/ProduceDetails";
-import Checkout from "./pages/Checkout.jsx";
-import CartPage from "./pages/CartPage";
-import EquipmentDetails from "./pages/EquipmentDetails";
+
+import HomePage from "@/features/home/pages/HomePage";
+import LoginPage from "@/features/auth/pages/LoginPage";
+import SignupPage from "@/features/auth/pages/SignupPage";
+import ProducePage from "@/features/produce/pages/ProducePage";
+import EquipmentPage from "@/features/equipment/pages/EquipmentPage";
+import BlogPage from "@/features/blog/pages/BlogPage";
+import BlogDetailsPage from "@/features/blog/pages/BlogDetailsPage";
+import ConsultationPage from "@/features/consultation/pages/ConsultationPage";
+import ProfilePage from "@/features/profile/pages/ProfilePage";
+import RequireAuth from "@/components/routing/RequireAuth";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/produce" element={<Produce />} />
-        <Route path="/ai-consultation" element={<AI_Consultation />} />
-        <Route path="/ai-consultation/:id" element={<ConsultationView />} />
-        <Route path="/blog" element={<Blog />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/profile"
+          element={
+            <RequireAuth>
+              <ProfilePage />
+            </RequireAuth>
+          }
+        />
 
-        <Route path="/equipment" element={<Equipment />} />
-        <Route path="/equipment/:id" element={<EquipmentDetails />} />
+        {/* Module 1: Produce marketplace */}
+        <Route path="/produce" element={<ProducePage />} />
 
-        {/* User Profile */}
-        <Route path="/profile" element={<UserProfile />} />
-        <Route path="/blog/:id" element={<BlogDetails />} />
+        {/* Module 2: Equipment rent / sale */}
+        <Route path="/equipment" element={<EquipmentPage />} />
 
-        {/*productDetails*/}
-        <Route path="/produce/:id" element={<ProduceDetails />} />
+        {/* Module 3: Blog */}
+        <Route path="/blog" element={<BlogPage />} />
+        <Route path="/blog/:id" element={<BlogDetailsPage />} />
 
-        {/*checkout*/}
-        <Route path="/checkout" element={<Checkout />} />
-
-        {/*cartpage*/}
-        <Route path="/cart" element={<CartPage />} />
+        {/* Module 4: AI consultation */}
+        <Route
+          path="/ai-consultation"
+          element={
+            <RequireAuth>
+              <ConsultationPage />
+            </RequireAuth>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .env
+# Local planning docs and assistant instructions
+/docs/
+/CLAUDE.md
