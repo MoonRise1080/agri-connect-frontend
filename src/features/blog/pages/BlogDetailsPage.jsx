@@ -126,7 +126,7 @@ const BlogDetails = () => {
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-green-50">
         <Navbar />
         <main className="max-w-4xl mx-auto px-4 py-8">
-          <div className="text-center py-12 bg-white rounded-xl shadow-sm border border-gray-200">
+          <div className="text-center py-12 bg-surface rounded-xl shadow-sm border border-gray-200">
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg
                 className="w-8 h-8 text-gray-400"
@@ -183,7 +183,7 @@ const BlogDetails = () => {
         </button>
 
         {/* Blog Article */}
-        <article className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <article className="bg-surface rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           {/* Featured Image */}
           {blog.image_url && (
             <div className="w-full h-64 md:h-96">
@@ -261,7 +261,7 @@ const BlogDetails = () => {
               <div className="flex gap-3 pt-6 border-t border-gray-200">
                 <button
                   onClick={() => handleEdit(blog)}
-                  className="flex items-center px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+                  className="flex items-center px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-brand-700 transition-colors font-medium"
                 >
                   <svg
                     className="w-4 h-4 mr-2"
@@ -280,7 +280,7 @@ const BlogDetails = () => {
                 </button>
                 <button
                   onClick={handleDelete}
-                  className="flex items-center px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
+                  className="flex items-center px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-danger-700 transition-colors font-medium"
                 >
                   <svg
                     className="w-4 h-4 mr-2"

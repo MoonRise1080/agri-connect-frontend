@@ -98,7 +98,7 @@ const NewConsultationDialog = ({ isOpen, onClose, onSuccess }) => {
       }}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"
+        className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"
         style={{ maxHeight: "92vh", animation: "fadeInScale 0.2s ease-out" }}
       >
         {/* Header */}
@@ -170,7 +170,7 @@ const NewConsultationDialog = ({ isOpen, onClose, onSuccess }) => {
                                 ${
                                   active
                                     ? "bg-green-600 text-white border-green-600"
-                                    : "bg-white text-gray-600 border-gray-200 hover:border-green-400"
+                                    : "bg-surface text-gray-600 border-gray-200 hover:border-green-400"
                                 }`}
                   >
                     <Icon size={12} /> {label}
@@ -281,7 +281,7 @@ const NewConsultationDialog = ({ isOpen, onClose, onSuccess }) => {
               className={`px-6 py-2 rounded-md text-white transition-colors ${
                 loading
                   ? "bg-green-400 cursor-not-allowed"
-                  : "bg-green-600 hover:bg-green-700"
+                  : "bg-green-600 hover:bg-brand-700"
               }`}
               disabled={loading} // ✅ disable while loading
             >

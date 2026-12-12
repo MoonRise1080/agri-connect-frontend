@@ -129,7 +129,7 @@ export default function UserProfile() {
 
           {/* Edit Form */}
           {editMode && (
-            <div className="bg-white rounded-2xl shadow-md p-8 space-y-6 mt-6">
+            <div className="bg-surface rounded-2xl shadow-md p-8 space-y-6 mt-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <InputField
                   label="Full Name"

@@ -162,7 +162,7 @@ const Blog = () => {
             </p>
             <button
               onClick={handleAddBlog}
-              className="inline-flex items-center bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+              className="inline-flex items-center bg-green-600 hover:bg-brand-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
             >
               <svg
                 className="w-5 h-5 mr-2"
@@ -182,7 +182,7 @@ const Blog = () => {
           </div>
 
           {/* Filters */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+          <div className="bg-surface rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
             <div className="grid md:grid-cols-3 gap-4">
               <div className="relative">
                 <svg
@@ -259,7 +259,7 @@ const Blog = () => {
                 <article
                   key={blog.id}
                   onClick={() => handleBlogClick(blog.id)}
-                  className="bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-lg transition-shadow cursor-pointer overflow-hidden"
+                  className="bg-surface rounded-xl shadow-sm border border-gray-200 hover:shadow-lg transition-shadow cursor-pointer overflow-hidden"
                 >
                   {blog.image_url && (
                     <img
@@ -297,7 +297,7 @@ const Blog = () => {
 
           {/* No Results */}
           {!loading && blogs.length === 0 && (
-            <div className="text-center py-12 bg-white rounded-xl shadow-sm border border-gray-200">
+            <div className="text-center py-12 bg-surface rounded-xl shadow-sm border border-gray-200">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <svg
                   className="w-8 h-8 text-gray-400"
@@ -326,7 +326,7 @@ const Blog = () => {
                 <button
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage === 1}
-                  className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-2 text-sm font-medium text-gray-500 bg-surface border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
@@ -341,7 +341,7 @@ const Blog = () => {
                       className={`px-3 py-2 text-sm font-medium rounded-md border ${
                         currentPage === page
                           ? "text-white bg-green-600 border-green-600"
-                          : "text-gray-500 bg-white border-gray-300 hover:bg-gray-50"
+                          : "text-gray-500 bg-surface border-gray-300 hover:bg-gray-50"
                       }`}
                     >
                       {page}
@@ -352,7 +352,7 @@ const Blog = () => {
                 <button
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage === totalPages}
-                  className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-2 text-sm font-medium text-gray-500 bg-surface border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Next
                 </button>

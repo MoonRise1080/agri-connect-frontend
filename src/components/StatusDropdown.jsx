@@ -35,7 +35,7 @@ export default function StatusDropdown({
       <div>
         <button
           type="button"
-          className="inline-flex w-full justify-between gap-x-1.5 rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
+          className="inline-flex w-full justify-between gap-x-1.5 rounded-md bg-surface px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
           id="status-menu-button"
 
           aria-expanded={isOpen}
@@ -64,7 +64,7 @@ export default function StatusDropdown({
       {isOpen && (
         <div
 
-          className={`absolute ${alignmentClass} z-10 mt-2 w-56 origin-top-${dropdownAlign} rounded-md bg-white shadow-lg ring-1 ring-black/5 focus:outline-none`}
+          className={`absolute ${alignmentClass} z-10 mt-2 w-56 origin-top-${dropdownAlign} rounded-md bg-surface shadow-lg ring-1 ring-black/5 focus:outline-none`}
 
           role="menu"
           aria-orientation="vertical"
