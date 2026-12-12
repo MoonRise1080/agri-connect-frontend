@@ -13,6 +13,7 @@ import { LISTING_PAGE_SIZE } from "@/constants/listing";
 import ProduceCard from "../components/ProduceCard";
 import ListProduceDialog from "../components/ListProduceDialog";
 import { getProduces } from "../api";
+import ProfileCompletionBanner from "@/features/profile/components/ProfileCompletionBanner";
 
 export default function ProducePage() {
   const [viewMode, setViewMode] = useState("grid");
@@ -38,6 +39,7 @@ export default function ProducePage() {
   return (
     <div className="min-h-screen bg-surface">
       <Navbar />
+      <ProfileCompletionBanner />
       {/* Header */}
       <header className="border-b border-gray-200 bg-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">

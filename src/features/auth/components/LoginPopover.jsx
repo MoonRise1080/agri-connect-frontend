@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
 import LoginForm from "./LoginForm";
 
@@ -15,6 +15,12 @@ import LoginForm from "./LoginForm";
 export default function LoginPopover({ open, onOpenChange, label = "Log In" }) {
   const triggerRef = useRef(null);
   const boxRef = useRef(null);
+  const [view, setView] = useState("login");
+
+  // Each opening starts on the login form
+  useEffect(() => {
+    if (!open) setView("login");
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -59,11 +65,13 @@ export default function LoginPopover({ open, onOpenChange, label = "Log In" }) {
           ref={boxRef}
           id="login-popover"
           role="dialog"
-          aria-label="Log in"
+          aria-label={view === "forgot" ? "Reset your password" : "Log in"}
           className="absolute right-4 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-gray-200 bg-green-50 p-5 shadow-xl animate-pop-in motion-reduce:animate-none"
         >
-          <h2 className="mb-3 text-lg font-bold text-gray-800">Welcome Back</h2>
-          <LoginForm onSuccess={() => window.location.reload()} />
+          <h2 className="mb-3 text-lg font-bold text-gray-800">
+            {view === "forgot" ? "Reset your password" : "Welcome Back"}
+          </h2>
+          <LoginForm onSuccess={() => window.location.reload()} onViewChange={setView} />
         </div>
       )}
     </>

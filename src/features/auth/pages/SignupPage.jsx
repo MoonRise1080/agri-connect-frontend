@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import SignupForm from "../components/SignupForm";
+import BackToHomeLink from "../components/BackToHomeLink";
 import { safeRedirect } from "../safeRedirect";
 
 // Full-page signup, reached from the login page's "Sign up" link.
@@ -11,7 +12,8 @@ const Signup = () => {
   const redirectTo = safeRedirect(searchParams.get("redirect"));
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-green-50 p-4">
+    <div className="relative flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-green-50 px-4 pb-4 pt-16">
+      <BackToHomeLink />
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}

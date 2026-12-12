@@ -132,7 +132,7 @@
 @theme {
     --animate-overlay-in: overlay-in 0.5s ease-out both;
     --animate-rise-in: rise-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-    /* Exit animations (AuthGate closing before it goes home). Keep in step with EXIT_MS in AuthGate.jsx */
+    /* Exit animations (the guest login dialog closing). Keep in step with EXIT_MS in AuthPromptDialog.jsx */
     --animate-overlay-out: overlay-out 0.3s ease-in both;
     --animate-sink-out: sink-out 0.3s ease-in both;
 

@@ -3,28 +3,43 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import HomePage from "@/features/home/pages/HomePage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import SignupPage from "@/features/auth/pages/SignupPage";
+import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
 import ProducePage from "@/features/produce/pages/ProducePage";
 import EquipmentPage from "@/features/equipment/pages/EquipmentPage";
 import BlogPage from "@/features/blog/pages/BlogPage";
 import BlogDetailsPage from "@/features/blog/pages/BlogDetailsPage";
 import ConsultationPage from "@/features/consultation/pages/ConsultationPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
+import CompleteProfilePage from "@/features/profile/pages/CompleteProfilePage";
 import RequireAuth from "@/components/routing/RequireAuth";
 import AuthGate from "@/features/auth/components/AuthGate";
+import AuthPromptProvider from "@/features/auth/components/AuthPromptProvider";
 import ConsultationPageSkeleton from "@/features/consultation/components/ConsultationPageSkeleton";
 
 function App() {
   return (
     <BrowserRouter>
+      {/* Guest login dialog that any page can open (List produce / List equipment) */}
+      <AuthPromptProvider>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/login" element={<LoginPage />} />
+        {/* The link in the password reset email (FE-1.4) */}
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           path="/profile"
           element={
             <RequireAuth>
               <ProfilePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/profile/complete"
+          element={
+            <RequireAuth>
+              <CompleteProfilePage />
             </RequireAuth>
           }
         />
@@ -53,6 +68,7 @@ function App() {
           }
         />
       </Routes>
+      </AuthPromptProvider>
     </BrowserRouter>
   );
 }

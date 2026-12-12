@@ -6,11 +6,14 @@ import InputField from "@/components/InputField";
 import Button from "@/components/Button";
 import { Plus, Upload, X } from "lucide-react";
 import { getErrorMessage } from "@/lib/apiClient";
+import useRequireCompleteProfile from "@/features/profile/hooks/useRequireCompleteProfile";
 import { EQUIPMENT_CATEGORIES, EQUIPMENT_TYPES, EQUIPMENT_CONDITIONS } from "@/constants/equipment";
 import { createEquipment } from "../api";
 
 export function ListEquipmentDialog({onListed }) {
   const [open, setOpen] = useState(false);
+  // Guests get the login dialog over the page; an incomplete profile goes to /profile/complete (FE-1.2.5)
+  const guard = useRequireCompleteProfile();
   const [errors, setErrors] = useState({});
   const [showSnackbar, setShowSnackbar] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
@@ -203,7 +206,7 @@ export function ListEquipmentDialog({onListed }) {
 
   return (
     <>
-      <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Root open={open} onOpenChange={(next) => (next ? guard(() => setOpen(true), { guestReason: "Log in or sign up to list your equipment." }) : setOpen(false))}>
         <Dialog.Trigger asChild>
           <Button className="flex items-center self-start lg:self-auto bg-ink hover:bg-ink-hover text-white px-6 py-2.5 rounded-lg">
             <Plus className="w-4 h-4 mr-2" />

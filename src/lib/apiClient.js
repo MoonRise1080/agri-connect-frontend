@@ -31,6 +31,14 @@ apiClient.interceptors.response.use(
         window.location.assign(`/login?redirect=${encodeURIComponent(here)}`);
       }
     }
+    // The backend needs a complete profile for this action (BE-1.4): go to the
+    // completion page, then come back here (FE-1.2.4, decision FQ1).
+    if (error.response?.status === 403 && error.response.data?.code === "PROFILE_INCOMPLETE") {
+      const here = window.location.pathname + window.location.search;
+      if (!window.location.pathname.startsWith("/profile/complete")) {
+        window.location.assign(`/profile/complete?redirect=${encodeURIComponent(here)}`);
+      }
+    }
     return Promise.reject(error);
   }
 );
