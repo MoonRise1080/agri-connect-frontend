@@ -32,7 +32,7 @@ export default function EquipmentPage() {
   const handleContactSeller = (equipment) => {
     showSnackbar(
       "Contact Seller",
-      `Contacting ${equipment.user?.name ?? "the seller"} about ${equipment.title}`
+      `Contacting ${equipment.seller?.name ?? "the seller"} about ${equipment.title}`
     );
   };
 

@@ -32,7 +32,7 @@ export default function ProducePage() {
   const handleContactFarmer = (produce) => {
     showSnackbar(
       "Contact Farmer",
-      `Contacting ${produce.user?.name ?? "the farmer"} about ${produce.title}`
+      `Contacting ${produce.seller?.name ?? "the farmer"} about ${produce.title}`
     );
   };
 
