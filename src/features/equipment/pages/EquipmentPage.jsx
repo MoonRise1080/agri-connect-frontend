@@ -28,14 +28,6 @@ export default function EquipmentPage() {
     if (error) showSnackbar("Error", "Failed to load equipment. Please try again.");
   }, [error]);
 
-  // Temporary until the contact flow (Phase 3) replaces this button
-  const handleContactSeller = (equipment) => {
-    showSnackbar(
-      "Contact Seller",
-      `Contacting ${equipment.seller?.name ?? "the seller"} about ${equipment.title}`
-    );
-  };
-
   return (
     <div className="min-h-screen bg-surface">
       <Navbar />
@@ -120,7 +112,7 @@ export default function EquipmentPage() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.3 }}
                   >
-                    <EquipmentCard equipment={equipment} onContactSeller={handleContactSeller} />
+                    <EquipmentCard equipment={equipment} />
                   </motion.div>
                 ))}
           </AnimatePresence>

@@ -58,7 +58,7 @@ function Lightbox({ images, alt, startIndex, onClose }) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose(emblaApi?.selectedScrollSnap() ?? startIndex)}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/90 animate-overlay-in motion-reduce:animate-none" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/95" />
         <Dialog.Content
           onKeyDown={onKeyDown}
           aria-describedby={undefined}
@@ -86,7 +86,7 @@ function Lightbox({ images, alt, startIndex, onClose }) {
                     <img
                       src={src}
                       alt={t("listing.photoAlt").replace("{title}", alt).replace("{n}", i + 1)}
-                      className="max-h-full max-w-full object-contain"
+                      className="h-full w-full object-contain"
                     />
                   </div>
                 ))}

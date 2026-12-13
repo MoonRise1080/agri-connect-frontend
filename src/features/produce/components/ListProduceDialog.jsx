@@ -4,166 +4,166 @@ import StatusDropdown from "@/components/StatusDropdown";
 import Snackbar from "@/components/Snackbar";
 import InputField from "@/components/InputField";
 import Button from "@/components/Button";
-import { Plus, Upload, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { getErrorMessage } from "@/lib/apiClient";
+import { photosFromUrls, splitPhotos } from "@/lib/listingPhotos";
+import ListingPhotosInput from "@/components/listing/ListingPhotosInput";
 import useRequireCompleteProfile from "@/features/profile/hooks/useRequireCompleteProfile";
 import { PRODUCE_CATEGORIES, PRODUCE_UNITS } from "@/constants/produce";
-import { createProduce } from "../api";
+import { createProduce, updateProduce, updateProduceImages } from "../api";
 
-export function ListProduceDialog({ onListed }) {
-  const [open, setOpen] = useState(false);
+/** Form values from a listing (edit mode) or empty (create). */
+function initialForm(listing) {
+  return {
+    title: listing?.title ?? "",
+    description: listing?.description ?? "",
+    category: listing?.category ?? "",
+    price: listing?.price != null ? String(listing.price) : "",
+    unit: listing?.unit ?? "",
+    quantity: listing?.available_units_left != null ? String(listing.available_units_left) : "",
+    location: listing?.location ?? "",
+    harvestDate: listing?.harvest_date ? listing.harvest_date.slice(0, 10) : "",
+  };
+}
+
+/** Form field → API field. */
+const API_FIELDS = {
+  title: "title",
+  description: "description",
+  category: "category",
+  price: "price",
+  unit: "unit",
+  quantity: "available_units_left",
+  location: "location",
+  harvestDate: "harvest_date",
+};
+
+/**
+ * Create a produce listing ("List Your Produce" button), or edit one (FE-2.4, `listing` given).
+ *
+ * Edit mode: the parent controls `open` / `onOpenChange` (no trigger button); fields are
+ * pre-filled and only changed ones are sent (`PUT /produces/{id}`, so an old harvest date
+ * that's still unchanged isn't re-checked); photos are kept, removed or added through
+ * `POST /produces/{id}/images` (1–5 in total). `onSaved(listing)` gets the updated listing.
+ */
+export function ListProduceDialog({ onListed, listing, open: controlledOpen, onOpenChange, onSaved }) {
+  const editing = Boolean(listing);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = editing ? controlledOpen : ownOpen;
+  const setOpen = editing ? onOpenChange : setOwnOpen;
+
   // Guests get the login dialog over the page; an incomplete profile goes to /profile/complete (FE-1.2.5)
   const guard = useRequireCompleteProfile();
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
   const [showSnackbar, setShowSnackbar] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    category: "",
-    price: "",
-    unit: "",
-    quantity: "",
-    location: "",
-    harvestDate: "",
-  });
-  const [images, setImages] = useState([]);
-  const [isDragging, setIsDragging] = useState(false);
-
-  const handleImageUpload = (files) => {
-    const newImages = [];
-
-    for (let i = 0; i < files.length; i++) {
-      if (images.length + newImages.length >= 5) break;
-
-      const file = files[i];
-      if (file.type.startsWith("image/")) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          newImages.push({
-            id: Date.now() + i,
-            url: e.target.result,
-            file: file,
-          });
-
-          if (
-            newImages.length === files.length ||
-            images.length + newImages.length === 5
-          ) {
-            setImages((prev) => [...prev, ...newImages]);
-          }
-        };
-        reader.readAsDataURL(file);
-      }
-    }
-  };
-
-  const handleFileChange = (e) => {
-    const files = Array.from(e.target.files);
-    handleImageUpload(files);
-  };
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const files = Array.from(e.dataTransfer.files);
-    handleImageUpload(files);
-  };
-
-  const removeImage = (id) => {
-    setImages((prev) => prev.filter((img) => img.id !== id));
-  };
-
+  const [formData, setFormData] = useState(() => initialForm(listing));
+  // What the server has; after a partial save in edit mode, saved fields aren't sent again
+  const [saved, setSaved] = useState(() => initialForm(listing));
+  // { id, url, file? }: existing photos have no `file`
+  const [images, setImages] = useState(() => photosFromUrls(listing?.image_urls));
+  const [savedUrls, setSavedUrls] = useState(() => listing?.image_urls ?? []);
   const handleInputChange = (field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors((prev) => ({
-        ...prev,
-        [field]: "",
-      }));
-    }
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
   const validateForm = () => {
     const newErrors = {};
 
-    // Validate title
-    if (!formData.title || formData.title.length < 2) {
+    if (!formData.title || formData.title.trim().length < 2) {
       newErrors.title = "Product title is required";
     }
 
-    // Validate description
-    const description = formData.description || "";
-    if (description.length > 500) {
+    const description = formData.description.trim();
+    if (description.length < 10) {
+      newErrors.description = "Description must be at least 10 characters";
+    } else if (description.length > 500) {
       newErrors.description = "Description must be less than 500 characters";
     }
 
-    // Validate category
-    if (!formData.category) {
-      newErrors.category = "Select a category";
-    }
+    if (!formData.category) newErrors.category = "Select a category";
 
-    // Validate price
     const price = parseFloat(formData.price);
-    if (isNaN(price) || price < 0) {
-      newErrors.price = "Enter a valid price";
+    if (isNaN(price) || price <= 0) newErrors.price = "Enter a valid price";
+
+    if (!formData.unit) newErrors.unit = "Select a unit";
+
+    // The backend stores a whole number of units (the unit is chosen separately)
+    if (!/^\d+$/.test(formData.quantity.trim())) {
+      newErrors.quantity = "Enter a whole number, e.g. 500";
     }
 
-    // Validate unit
-    if (!formData.unit) {
-      newErrors.unit = "Select a unit";
-    }
+    if (!formData.location.trim()) newErrors.location = "Enter a location";
 
-    // Validate quantity
-    const quantity = formData.quantity;
-    if (!quantity) {
-      newErrors.quantity = "Enter quantity";
-    } else if (
-      !/^\d+(\.\d+)?\s*(kg|grams|pieces|bunches|liters)?$/i.test(quantity)
-    ) {
-      newErrors.quantity = "Use a number, optionally with unit";
-    }
-
-    // Validate location
-    if (!formData.location) {
-      newErrors.location = "Enter a location";
-    }
-
-    // Validate harvest date
     if (!formData.harvestDate) {
       newErrors.harvestDate = "Harvest date is required";
-    } else {
+    } else if (formData.harvestDate !== saved.harvestDate) {
       const selectedDate = new Date(formData.harvestDate);
       const today = new Date();
-      today.setHours(0, 0, 0, 0); // Reset time part for accurate comparison
-
-      if (selectedDate > today) {
-        newErrors.harvestDate = "Harvest date cannot be in the future";
-      }
+      today.setHours(0, 0, 0, 0);
+      if (selectedDate > today) newErrors.harvestDate = "Harvest date cannot be in the future";
     }
+
+    if (images.length === 0) newErrors.images = editing ? "Keep or add at least one photo" : "Add at least one photo";
 
     return newErrors;
   };
 
+  const create = async () => {
+    const formDataToSend = new FormData();
+    Object.entries(API_FIELDS).forEach(([field, apiField]) => formDataToSend.append(apiField, formData[field].trim()));
+    images.forEach((img) => formDataToSend.append("images[]", img.file));
+
+    await createProduce(formDataToSend);
+
+    setSnackbarMessage(`${formData.title} listed successfully`);
+    setShowSnackbar(true);
+    setFormData(initialForm());
+    setImages([]);
+    onListed?.();
+    setOpen(false);
+  };
+
+  const update = async () => {
+    let latest = null;
+
+    const changes = {};
+    Object.entries(API_FIELDS).forEach(([field, apiField]) => {
+      if (formData[field].trim() !== saved[field]) changes[apiField] = formData[field].trim();
+    });
+    if (Object.keys(changes).length > 0) {
+      latest = await updateProduce(listing.id, changes);
+      setSaved(Object.fromEntries(Object.entries(formData).map(([field, value]) => [field, value.trim()])));
+      onSaved?.(latest);
+    }
+
+    const { keepUrls, newFiles } = splitPhotos(images);
+    const photosChanged = newFiles.length > 0 || keepUrls.join("\n") !== savedUrls.join("\n");
+    if (photosChanged) {
+      try {
+        latest = await updateProduceImages(listing.id, keepUrls, newFiles);
+      } catch (error) {
+        // The details (if any) are saved; only the photos failed
+        const msg = getErrorMessage(error, "Couldn't save the photos");
+        const failure = new Error(msg);
+        failure.userMessage = latest ? `Details saved, but the photos weren't: ${msg}` : msg;
+        throw failure;
+      }
+      setSavedUrls(latest.image_urls ?? []);
+      setImages(photosFromUrls(latest.image_urls));
+      onSaved?.(latest);
+    }
+
+    setOpen(false);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
 
     const formErrors = validateForm();
     if (Object.keys(formErrors).length > 0) {
@@ -171,138 +171,56 @@ export function ListProduceDialog({ onListed }) {
       return;
     }
 
-    setSubmitting(true); // Start wait state
-
+    setSubmitting(true);
     try {
-      const formDataToSend = new FormData();
-      formDataToSend.append("title", formData.title);
-      formDataToSend.append("description", formData.description);
-      formDataToSend.append("category", formData.category);
-      formDataToSend.append("price", formData.price);
-      formDataToSend.append("unit", formData.unit);
-      formDataToSend.append("available_units_left", formData.quantity);
-      formDataToSend.append("location", formData.location);
-      formDataToSend.append("harvest_date", formData.harvestDate);
-
-      images.forEach((img) => {
-        formDataToSend.append("images[]", img.file);
-      });
-
-      await createProduce(formDataToSend);
-
-      setSnackbarMessage(`${formData.title} listed successfully`);
-      setShowSnackbar(true);
-
-      // Reset form
-      setFormData({
-        title: "",
-        description: "",
-        category: "",
-        price: "",
-        unit: "",
-        quantity: "",
-        location: "",
-        harvestDate: "",
-      });
-      setImages([]);
-
-      if (onListed) onListed();
-
-      // optionally close dialog
-      setOpen(false);
-
-      if (onListed) onListed();
-
-      // optionally close dialog
-      setOpen(false);
+      await (editing ? update() : create());
     } catch (error) {
-      const msg = getErrorMessage(error, "Failed to list produce");
-      setSnackbarMessage(msg);
-      setShowSnackbar(true);
+      setFormError(error.userMessage ?? getErrorMessage(error, editing ? "Failed to save changes" : "Failed to list produce"));
     } finally {
-      setSubmitting(false); // End wait state
+      setSubmitting(false);
     }
+  };
+
+  const onDialogOpenChange = (next) => {
+    if (!next) {
+      setOpen(false);
+      return;
+    }
+    if (editing) setOpen(true);
+    else guard(() => setOpen(true), { guestReason: "Log in or sign up to list your produce." });
   };
 
   return (
     <>
-      <Dialog.Root open={open} onOpenChange={(next) => (next ? guard(() => setOpen(true), { guestReason: "Log in or sign up to list your produce." }) : setOpen(false))}>
-        <Dialog.Trigger asChild>
-          <Button className="flex items-center self-start lg:self-auto bg-ink hover:bg-ink-hover text-white px-6 py-2.5 rounded-lg">
-            <Plus className="w-4 h-4 mr-2" />
-            List Your Produce
-          </Button>
-        </Dialog.Trigger>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 bg-black/50 data-[state=open]:animate-overlayShow" />
-          <Dialog.Content className="fixed left-[50%] top-[50%] max-h-[85vh] w-[90vw] max-w-[620px] translate-x-[-50%] translate-y-[-50%] rounded-lg bg-surface p-6 shadow-lg focus:outline-none data-[state=open]:animate-contentShow overflow-y-auto">
-            <Dialog.Title className="text-lg font-semibold">
+      <Dialog.Root open={open} onOpenChange={onDialogOpenChange}>
+        {!editing && (
+          <Dialog.Trigger asChild>
+            <Button className="flex items-center self-start lg:self-auto bg-ink hover:bg-ink-hover text-white px-6 py-2.5 rounded-lg">
+              <Plus className="w-4 h-4 mr-2" />
               List Your Produce
+            </Button>
+          </Dialog.Trigger>
+        )}
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+          <Dialog.Content className="fixed left-[50%] top-[50%] z-50 max-h-[85vh] w-[90vw] max-w-[620px] translate-x-[-50%] translate-y-[-50%] rounded-lg bg-surface p-6 shadow-lg focus:outline-none overflow-y-auto">
+            <Dialog.Title className="text-lg font-semibold">
+              {editing ? "Edit Your Produce" : "List Your Produce"}
             </Dialog.Title>
             <Dialog.Description className="mt-2 text-sm text-gray-500">
-              Fill in your item details. Buyers can contact you directly.
+              {editing
+                ? "Change the details or photos and save."
+                : "Fill in your item details. Buyers can contact you directly."}
             </Dialog.Description>
 
             <form onSubmit={handleSubmit} className="grid gap-4 mt-4">
-              {/* Image Upload Section */}
-              <div className="space-y-2">
-                <div className="block text-sm font-medium text-gray-700 mb-1">
-                  Product Images (Max 5)
-                </div>
-
-                <div
-                  className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-                    isDragging
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-gray-300 hover:border-gray-400"
-                  }`}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  onClick={() => document.getElementById("file-upload").click()}
-                >
-                  <input
-                    id="file-upload"
-                    type="file"
-                    multiple
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleFileChange}
-                  />
-                  <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                  <p className="text-sm text-gray-600">
-                    Drag & drop images here or click to browse
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Upload up to 5 images (JPEG, PNG, etc.)
-                  </p>
-                </div>
-
-                {/* Preview uploaded images */}
-                {images.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 mt-4">
-                    {images.map((image) => (
-                      <div key={image.id} className="relative group">
-                        <img
-                          src={image.url}
-                          alt="Preview"
-                          className="w-full h-32 object-cover rounded-md"
-                        />
-                        <button
-                          type="button"
-                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeImage(image.id);
-                          }}
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <ListingPhotosInput
+                images={images}
+                onChange={setImages}
+                inputId="produce-file-upload"
+                label="Product Images"
+                error={errors.images}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -314,27 +232,17 @@ export function ListProduceDialog({ onListed }) {
                     placeholder="e.g., Fresh Organic Tomatoes"
                     required
                   />
-                  {errors.title && (
-                    <p className="text-sm text-destructive">{errors.title}</p>
-                  )}
+                  {errors.title && <p className="text-sm text-red-700">{errors.title}</p>}
                 </div>
                 <div className="space-y-2">
-                  <div className="block text-sm font-medium text-gray-700 mb-1">
-                    Category
-                  </div>
+                  <div className="block text-sm font-medium text-gray-700 mb-1">Category</div>
                   <StatusDropdown
                     selectedStatus={formData.category}
-                    onStatusChange={(value) =>
-                      handleInputChange("category", value)
-                    }
+                    onStatusChange={(value) => handleInputChange("category", value)}
                     options={PRODUCE_CATEGORIES}
                     includeAllOption={false}
                   />
-                  {errors.category && (
-                    <p className="text-sm text-destructive">
-                      {errors.category}
-                    </p>
-                  )}
+                  {errors.category && <p className="text-sm text-red-700">{errors.category}</p>}
                 </div>
               </div>
 
@@ -347,63 +255,45 @@ export function ListProduceDialog({ onListed }) {
                     value={formData.price}
                     onChange={(e) => handleInputChange("price", e.target.value)}
                     placeholder="45"
-                    inputMode="decimal"
                     required
                   />
-                  {errors.price && (
-                    <p className="text-sm text-destructive">{errors.price}</p>
-                  )}
+                  {errors.price && <p className="text-sm text-red-700">{errors.price}</p>}
                 </div>
                 <div className="space-y-2">
-                  <div className="block text-sm font-medium text-gray-700 mb-1">
-                    Unit
-                  </div>
+                  <div className="block text-sm font-medium text-gray-700 mb-1">Unit</div>
                   <StatusDropdown
                     selectedStatus={formData.unit}
                     onStatusChange={(value) => handleInputChange("unit", value)}
                     options={PRODUCE_UNITS}
                     includeAllOption={false}
                   />
-                  {errors.unit && (
-                    <p className="text-sm text-destructive">{errors.unit}</p>
-                  )}
+                  {errors.unit && <p className="text-sm text-red-700">{errors.unit}</p>}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <InputField
-                    label="Available Quantity"
+                    label="Available Quantity (in the unit above)"
                     name="quantity"
+                    type="number"
                     value={formData.quantity}
-                    onChange={(e) =>
-                      handleInputChange("quantity", e.target.value)
-                    }
-                    placeholder="500 kg"
+                    onChange={(e) => handleInputChange("quantity", e.target.value)}
+                    placeholder="500"
                     required
                   />
-                  {errors.quantity && (
-                    <p className="text-sm text-destructive">
-                      {errors.quantity}
-                    </p>
-                  )}
+                  {errors.quantity && <p className="text-sm text-red-700">{errors.quantity}</p>}
                 </div>
                 <div className="space-y-2">
                   <InputField
                     label="Location"
                     name="location"
                     value={formData.location}
-                    onChange={(e) =>
-                      handleInputChange("location", e.target.value)
-                    }
+                    onChange={(e) => handleInputChange("location", e.target.value)}
                     placeholder="Enter your location"
                     required
                   />
-                  {errors.location && (
-                    <p className="text-sm text-destructive">
-                      {errors.location}
-                    </p>
-                  )}
+                  {errors.location && <p className="text-sm text-red-700">{errors.location}</p>}
                 </div>
               </div>
 
@@ -414,16 +304,10 @@ export function ListProduceDialog({ onListed }) {
                     name="harvestDate"
                     type="date"
                     value={formData.harvestDate}
-                    onChange={(e) =>
-                      handleInputChange("harvestDate", e.target.value)
-                    }
+                    onChange={(e) => handleInputChange("harvestDate", e.target.value)}
                     required
                   />
-                  {errors.harvestDate && (
-                    <p className="text-sm text-destructive">
-                      {errors.harvestDate}
-                    </p>
-                  )}
+                  {errors.harvestDate && <p className="text-sm text-red-700">{errors.harvestDate}</p>}
                 </div>
               </div>
 
@@ -432,29 +316,30 @@ export function ListProduceDialog({ onListed }) {
                   label="Description"
                   name="description"
                   value={formData.description}
-                  onChange={(e) =>
-                    handleInputChange("description", e.target.value)
-                  }
+                  onChange={(e) => handleInputChange("description", e.target.value)}
                   placeholder="Describe your produce quality, harvest date, etc."
                   textarea={true}
+                  rows={4}
                 />
-                {errors.description && (
-                  <p className="text-sm text-destructive">
-                    {errors.description}
-                  </p>
-                )}
+                {errors.description && <p className="text-sm text-red-700">{errors.description}</p>}
               </div>
+
+              {formError && (
+                <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {formError}
+                </p>
+              )}
 
               <div className="flex justify-end gap-3 mt-4">
                 <Button
                   type="submit"
-                  className="bg-ink text-white rounded-lg px-3 hover:bg-ink-hover flex items-center justify-center"
+                  className="bg-ink text-white rounded-lg px-3 hover:bg-ink-hover flex items-center justify-center disabled:opacity-60"
                   disabled={submitting}
                 >
                   {submitting ? (
                     <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
                   ) : null}
-                  {submitting ? "Listing..." : "List Produce"}
+                  {editing ? (submitting ? "Saving..." : "Save Changes") : submitting ? "Listing..." : "List Produce"}
                 </Button>
 
                 <Dialog.Close asChild>
@@ -471,11 +356,7 @@ export function ListProduceDialog({ onListed }) {
                 aria-label="Close"
               >
                 <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
-                  <path
-                    d="M1 1L14 14M14 1L1 14"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
+                  <path d="M1 1L14 14M14 1L1 14" stroke="currentColor" strokeWidth="2" />
                 </svg>
               </button>
             </Dialog.Close>
@@ -483,7 +364,7 @@ export function ListProduceDialog({ onListed }) {
         </Dialog.Portal>
       </Dialog.Root>
 
-      {/* Snackbar component for success message */}
+      {/* Success message after creating */}
       <Snackbar
         show={showSnackbar}
         onClose={() => setShowSnackbar(false)}
