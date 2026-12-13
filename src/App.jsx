@@ -5,7 +5,9 @@ import LoginPage from "@/features/auth/pages/LoginPage";
 import SignupPage from "@/features/auth/pages/SignupPage";
 import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
 import ProducePage from "@/features/produce/pages/ProducePage";
+import ProduceDetailsPage from "@/features/produce/pages/ProduceDetailsPage";
 import EquipmentPage from "@/features/equipment/pages/EquipmentPage";
+import EquipmentDetailsPage from "@/features/equipment/pages/EquipmentDetailsPage";
 import BlogPage from "@/features/blog/pages/BlogPage";
 import BlogDetailsPage from "@/features/blog/pages/BlogDetailsPage";
 import ConsultationPage from "@/features/consultation/pages/ConsultationPage";
@@ -46,9 +48,11 @@ function App() {
 
         {/* Module 1: Produce marketplace */}
         <Route path="/produce" element={<ProducePage />} />
+        <Route path="/produce/:id" element={<ProduceDetailsPage />} />
 
         {/* Module 2: Equipment rent / sale */}
         <Route path="/equipment" element={<EquipmentPage />} />
+        <Route path="/equipment/:id" element={<EquipmentDetailsPage />} />
 
         {/* Module 3: Blog */}
         <Route path="/blog" element={<BlogPage />} />

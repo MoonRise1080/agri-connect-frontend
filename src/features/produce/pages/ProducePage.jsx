@@ -28,14 +28,6 @@ export default function ProducePage() {
     if (error) showSnackbar("Error", "Failed to load produces. Please try again.");
   }, [error]);
 
-  // Temporary until the contact flow (Phase 3) replaces this button
-  const handleContactFarmer = (produce) => {
-    showSnackbar(
-      "Contact Farmer",
-      `Contacting ${produce.user?.name ?? "the farmer"} about ${produce.title}`
-    );
-  };
-
   return (
     <div className="min-h-screen bg-surface">
       <Navbar />
@@ -120,7 +112,7 @@ export default function ProducePage() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.3 }}
                   >
-                    <ProduceCard produce={produce} onContactFarmer={handleContactFarmer} />
+                    <ProduceCard produce={produce} />
                   </motion.div>
                 ))}
           </AnimatePresence>

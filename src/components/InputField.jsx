@@ -10,6 +10,7 @@ export default function InputField({
   disabled = false,
   placeholder,
   textarea = false,
+  rows = 1,
   icon: Icon,
 }) {
   return (
@@ -23,7 +24,7 @@ export default function InputField({
           <textarea
             name={name}
             value={value}
-            rows={1}
+            rows={rows}
             onChange={(e) => {
               onChange(e);
               e.target.style.height = "auto"; // reset

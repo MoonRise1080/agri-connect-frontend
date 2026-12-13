@@ -6,6 +6,7 @@ import Button from "@/components/Button";
 import { useAuth } from "@/context/authContext";
 import { useI18n } from "@/i18n/languageContext";
 import { AVATAR } from "@/constants/profile";
+import { formatMonthYear } from "@/lib/format";
 import ProfileForm from "../components/ProfileForm";
 import ProfileCompletionBanner from "../components/ProfileCompletionBanner";
 
@@ -51,9 +52,7 @@ export default function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const memberSince = user.created_at
-    ? new Date(user.created_at).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { month: "long", year: "numeric" })
-    : null;
+  const memberSince = formatMonthYear(user.created_at, lang);
 
   const startEditing = () => {
     setSaved(false);
