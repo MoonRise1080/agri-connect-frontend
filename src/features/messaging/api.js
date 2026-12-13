@@ -65,6 +65,133 @@ export async function renewConversationKeys(conversationId, keys) {
   return data.data;
 }
 
+/*
+ * Conversations and messages (backend BE-3.5, BE-3.9; shapes in its work process Notes BE-3.5).
+ * Conversation: { id, role, other_user { id, name, avatar_url, district, member_since, online },
+ *   last_message, last_message_at, unread_count, latest_card, pinned, muted, archived,
+ *   last_read_message_id, cleared_up_to_message_id, other_last_read_message_id, key_version, keys }
+ * Message: { id, conversation_id, type, sender_id, is_mine, ciphertext, iv, key_version, body, event,
+ *   event_data, card, reply_to_message_id, attachments [ { id, url, size } ], edited, edited_at,
+ *   deleted, created_at }
+ */
+
+/** `filter`: all (not archived) | buying | selling | archived. → { data: [Conversation], pagination } */
+export async function getConversations({ search, filter, page, perPage } = {}) {
+  const params = { page, per_page: perPage, filter: filter && filter !== "all" ? filter : undefined };
+  if (search?.trim()) params.search = search.trim();
+  const { data } = await apiClient.get("/conversations", { params });
+  return { data: data.data, pagination: data.pagination };
+}
+
+/** → Conversation; 404 / 403 FORBIDDEN when it isn't yours. */
+export async function getConversation(id) {
+  const { data } = await apiClient.get(`/conversations/${id}`);
+  return data.data;
+}
+
+/** My chat with this user → Conversation or null (creates nothing). */
+export async function getConversationWith(userId) {
+  const { data } = await apiClient.get(`/conversations/with/${userId}`);
+  return data.data;
+}
+
+/**
+ * Starts a chat with its first message (FE-3.1.5): `body` = { seller_id, keys [×2], ciphertext, iv,
+ * key_version: 1, listing_type?, listing_id? }; `files` = encrypted blobs. → { conversation, message }.
+ * 409 CONVERSATION_EXISTS (+ conversation_id) when the chat exists.
+ */
+export async function startConversation(body, files = [], options = {}) {
+  const { data } = await apiClient.post("/conversations", requestBody(body, files), options);
+  return data.data;
+}
+
+/**
+ * One page of messages, **newest first** (E17). At most one of `before` / `after` / `around`.
+ * → { data: [Message], meta: { has_more_before, has_more_after } }
+ */
+export async function getMessages(conversationId, { before, after, around, limit } = {}) {
+  const { data } = await apiClient.get(`/conversations/${conversationId}/messages`, {
+    params: { before, after, around, limit },
+  });
+  return { data: data.data, meta: data.meta };
+}
+
+/** Messages edited or deleted for everyone since `since` (ISO). → { data: [Message], server_time } */
+export async function getMessageChanges(conversationId, since) {
+  const { data } = await apiClient.get(`/conversations/${conversationId}/messages/changes`, { params: { since } });
+  return { data: data.data, server_time: data.server_time };
+}
+
+/**
+ * `body` = { ciphertext, iv, key_version, listing_type?, listing_id?, reply_to_message_id? };
+ * `files` = encrypted blobs (multipart then). `options.onUploadProgress` as in axios. → Message.
+ * 409 KEY_VERSION_OUTDATED → reload the chat's keys and encrypt again.
+ */
+export async function sendMessage(conversationId, body, files = [], options = {}) {
+  const { data } = await apiClient.post(`/conversations/${conversationId}/messages`, requestBody(body, files), options);
+  return data.data;
+}
+
+/** Edit a text message: { ciphertext, iv, key_version }. → Message. */
+export async function editMessage(messageId, body) {
+  const { data } = await apiClient.patch(`/messages/${messageId}`, body);
+  return data.data;
+}
+
+/** `scope`: "me" (→ null) | "everyone" (→ the deleted Message). */
+export async function deleteMessage(messageId, scope) {
+  const { data } = await apiClient.delete(`/messages/${messageId}`, { params: { for: scope } });
+  return data.data;
+}
+
+/** → { last_read_message_id, unread_count }; the read point never moves backwards. */
+export async function markRead(conversationId, lastReadMessageId) {
+  const { data } = await apiClient.post(`/conversations/${conversationId}/read`, {
+    last_read_message_id: lastReadMessageId,
+  });
+  return data.data;
+}
+
+/** `state`: { pinned?, muted?, archived? } → Conversation; 422 PIN_LIMIT (3 pinned chats). */
+export async function setConversationState(conversationId, state) {
+  const { data } = await apiClient.patch(`/conversations/${conversationId}/state`, state);
+  return data.data;
+}
+
+/** Delete the chat for me (E4). → { wiped } */
+export async function deleteConversation(conversationId) {
+  const { data } = await apiClient.delete(`/conversations/${conversationId}`);
+  return data.data;
+}
+
+/** The navbar badge (muted and deleted chats not counted). → number */
+export async function getUnreadCount() {
+  const { data } = await apiClient.get("/messages/unread-count");
+  return data.data.unread_count;
+}
+
+/**
+ * JSON without empty fields, or multipart when there are files. Files go up as "file-N": the real
+ * names are only inside the encrypted content.
+ */
+function requestBody(body, files) {
+  const fields = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== null && value !== undefined));
+  if (!files.length) return fields;
+
+  const form = new FormData();
+  Object.entries(fields).forEach(([name, value]) => {
+    if (Array.isArray(value)) {
+      value.forEach((item, i) =>
+        Object.entries(item).forEach(([key, part]) => form.append(`${name}[${i}][${key}]`, part)),
+      );
+    } else {
+      form.append(name, value);
+    }
+  });
+  files.forEach((blob, i) => form.append("files[]", blob, `file-${i + 1}`));
+  return form;
+}
+
 /** The refusal `code` of a messaging API error (e.g. "WRONG_PIN"), or null. */
 export function errorCode(error) {
   return error?.response?.data?.code ?? null;

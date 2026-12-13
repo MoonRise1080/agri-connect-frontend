@@ -1,17 +1,17 @@
 import { useNavigate } from "react-router-dom";
 import Chip from "@mui/material/Chip";
-import Button from "@/components/Button";
 import { MapPin, Calendar, Package } from "lucide-react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import { toTitleCase } from "@/lib/format";
+import ContactSellerButton from "@/features/messaging/components/ContactSellerButton";
 
 /**
  * Produce in the market grid and in "Similar produce". The whole card opens the details page
- * (FE-2.2.4). Contact Farmer runs `onContactFarmer(produce)` if given, otherwise it also opens
- * the details page, where the phone number is (ContactSellerButton replaces it in FE-3.1).
+ * (FE-2.2.4). "Contact farmer" opens the phone / chat menu (ContactSellerButton, FE-3.1); it isn't
+ * shown on your own listings.
  */
-export default function ProduceCard({ produce, onContactFarmer }) {
+export default function ProduceCard({ produce }) {
   const navigate = useNavigate();
   const openDetails = () => navigate(`/produce/${produce.id}`);
   const truncatedDescription =
@@ -100,16 +100,7 @@ export default function ProduceCard({ produce, onContactFarmer }) {
           </div>
         </div>
 
-        <Button
-          onClick={(e) => {
-            e.stopPropagation(); // don't also trigger the card's click
-            if (onContactFarmer) onContactFarmer(produce);
-            else openDetails();
-          }}
-          className="w-full bg-ink hover:bg-ink-hover text-white py-2.5"
-        >
-          Contact Farmer
-        </Button>
+        <ContactSellerButton listingType="produce" listing={produce} variant="card" />
       </CardContent>
     </Card>
   );

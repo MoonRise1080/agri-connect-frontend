@@ -172,15 +172,23 @@ export const translations = {
     "equipment.location": "Location",
     "equipment.listed": "Listed",
 
-    // Show phone number (FE-2.2; chat comes in FE-3.1)
+    // Contact seller: phone number and chat (FE-3.1)
+    "contact.button": "Contact seller",
+    "contact.buttonFarmer": "Contact farmer",
     "contact.showPhone": "Show phone number",
+    "contact.chat": "Chat",
     "contact.loading": "Getting the number…",
+    "contact.opening": "Opening chat…",
     "contact.phoneLabel": "Phone number",
     "contact.copy": "Copy number",
     "contact.copied": "Number copied",
-    "contact.phoneNotShared": "The seller hasn't shared a phone number.",
+    "contact.hidePhone": "Hide number",
+    "contact.unavailable": "This seller can't be contacted right now.",
     "contact.phoneError": "Couldn't get the phone number. Please try again.",
-    "contact.guestReason": "Log in or sign up to see the seller's phone number.",
+    "contact.chatError": "Couldn't open the chat. Please try again.",
+    "contact.chatOff": "This seller has turned chat off.",
+    "contact.listingGone": "This listing is no longer available.",
+    "contact.guestReasonContact": "Log in or sign up to contact the seller.",
 
     // Messaging keys: turning on chat, PIN unlock and reset (FE-3.2)
     "messaging.setupTitle": "Turn on chat",

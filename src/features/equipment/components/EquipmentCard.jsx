@@ -1,18 +1,18 @@
 import { useNavigate } from "react-router-dom";
 import Chip from "@mui/material/Chip";
-import Button from "@/components/Button";
 import { MapPin, Calendar, Tag } from "lucide-react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import { EQUIPMENT_CONDITION_COLORS } from "@/constants/equipment";
 import { toTitleCase } from "@/lib/format";
+import ContactSellerButton from "@/features/messaging/components/ContactSellerButton";
 
 /**
  * Equipment in the market grid and in "Similar equipment". The whole card opens the details page
- * (FE-2.3.4). Contact Seller runs `onContactSeller(equipment)` if given, otherwise it also opens
- * the details page, where the phone number is (ContactSellerButton replaces it in FE-3.1).
+ * (FE-2.3.4). "Contact seller" opens the phone / chat menu (ContactSellerButton, FE-3.1); it isn't
+ * shown on your own listings.
  */
-export default function EquipmentCard({ equipment, onContactSeller }) {
+export default function EquipmentCard({ equipment }) {
   const navigate = useNavigate();
   const openDetails = () => navigate(`/equipment/${equipment.id}`);
   const truncatedDescription =
@@ -113,16 +113,7 @@ export default function EquipmentCard({ equipment, onContactSeller }) {
           </div>
         </div>
 
-        <Button
-          onClick={(e) => {
-            e.stopPropagation(); // don't also trigger the card's click
-            if (onContactSeller) onContactSeller(equipment);
-            else openDetails();
-          }}
-          className="w-full bg-ink hover:bg-ink-hover text-white py-2.5"
-        >
-          Contact Seller
-        </Button>
+        <ContactSellerButton listingType="equipment" listing={equipment} variant="card" />
       </CardContent>
     </Card>
   );

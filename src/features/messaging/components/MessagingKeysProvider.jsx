@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/context/authContext";
 import { getMyKeys } from "../api";
-import { deleteIdentity, getIdentity } from "../crypto/store";
+import { activateMessagingStore, deleteIdentity, getIdentity } from "../crypto/store";
 import { KEYS_CANCELLED, KEYS_UNAVAILABLE, MessagingKeysContext } from "../messagingKeysContext";
 import MessagingSetupDialog from "./MessagingSetupDialog";
 import UnlockMessagesDialog from "./UnlockMessagesDialog";
@@ -47,6 +47,7 @@ export default function MessagingKeysProvider({ children }) {
   const load = useCallback(() => {
     if (!userId) return Promise.resolve(IDLE);
     if (inFlight.current) return inFlight.current;
+    activateMessagingStore(userId); // logout (clearMessagingData) deactivates it
 
     const gen = generation.current;
     if (stateRef.current.status !== "ready") update({ ...stateRef.current, status: "loading" });

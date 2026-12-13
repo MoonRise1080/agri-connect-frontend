@@ -18,6 +18,19 @@ const STORES = ["meta", "identity", "conversationKeys", "messages", "drafts"];
 
 let connection = null; // { userId, db }
 let opening = null; // { userId, promise } while a connection is being set up
+let activeUser = null; // the logged-in user the store works for (activateMessagingStore)
+
+/**
+ * Lets the store work for `userId` (MessagingKeysProvider, when a session starts). Until then, and
+ * after clearMessagingData(), every call is refused: a late write from a finished session (e.g. the
+ * history download) can't recreate the database or touch the next user's data.
+ */
+export function activateMessagingStore(userId) {
+  activeUser = userId;
+}
+
+/** Thrown (as `code`) when the store is used for a user who isn't logged in any more. */
+export const STORE_INACTIVE = "STORE_INACTIVE";
 
 function request(req) {
   return new Promise((resolve, reject) => {
@@ -53,6 +66,9 @@ function openDatabase() {
 
 /** Runs `work(stores)` in one transaction over the named stores; resolves with its result. */
 async function run(userId, names, mode, work) {
+  if (userId == null || userId !== activeUser) {
+    throw Object.assign(new Error("Messaging store is not active for this user."), { code: STORE_INACTIVE });
+  }
   const db = await database(userId);
   return new Promise((resolve, reject) => {
     const tx = db.transaction(names, mode);
@@ -121,11 +137,95 @@ export function saveConversationKey(userId, conversationId, version, key) {
   );
 }
 
+/*
+ * Decrypted messages, for searching message text (FE-3.3.4). One record per message:
+ * { id, conversationId, senderId, mine, text, fileNames, createdAt }.
+ */
+
+export function saveMessageRecords(userId, records) {
+  if (!records.length) return Promise.resolve();
+  return run(userId, ["messages"], "readwrite", ({ messages }) => {
+    records.forEach((record) => messages.put(record));
+  });
+}
+
+export function deleteMessageRecords(userId, ids) {
+  if (!ids.length) return Promise.resolve();
+  return run(userId, ["messages"], "readwrite", ({ messages }) => {
+    ids.forEach((id) => messages.delete(id));
+  });
+}
+
+/** Deletes a chat's records, all of them or only those with id ≤ `upToId` (chat cleared). */
+export function deleteConversationRecords(userId, conversationId, upToId = Infinity) {
+  return run(userId, ["messages"], "readwrite", ({ messages }) =>
+    eachRecord(messages.index("conversationId").openCursor(IDBKeyRange.only(conversationId)), (cursor) => {
+      if (cursor.value.id <= upToId) cursor.delete();
+    }),
+  );
+}
+
+/** Deletes the records of every chat not in `keepIds` (chats deleted or gone). */
+export function deleteRecordsExcept(userId, keepIds) {
+  return run(userId, ["messages"], "readwrite", ({ messages }) =>
+    eachRecord(messages.openCursor(), (cursor) => {
+      if (!keepIds.has(cursor.value.conversationId)) cursor.delete();
+    }),
+  );
+}
+
+/** Records for which `matches(record)` is true, newest first, at most `limit`. */
+export function findMessageRecords(userId, matches, limit) {
+  return run(userId, ["messages"], "readonly", ({ messages }) => {
+    const found = [];
+    return eachRecord(messages.openCursor(null, "prev"), (cursor) => {
+      if (matches(cursor.value)) found.push(cursor.value);
+      return found.length < limit;
+    }).then(() => found);
+  });
+}
+
+/** Walks a cursor; `step(cursor)` returning false stops early. */
+function eachRecord(cursorRequest, step) {
+  return new Promise((resolve, reject) => {
+    cursorRequest.onsuccess = () => {
+      const cursor = cursorRequest.result;
+      if (!cursor || step(cursor) === false) return resolve();
+      cursor.continue();
+    };
+    cursorRequest.onerror = () => reject(cursorRequest.error);
+  });
+}
+
+/* Small values: the history download's progress per chat ("history:<id>"), renewal checks. */
+
+export function getMeta(userId, key) {
+  return run(userId, ["meta"], "readonly", ({ meta }) => request(meta.get(key)));
+}
+
+export function setMeta(userId, key, value) {
+  return run(userId, ["meta"], "readwrite", ({ meta }) => request(meta.put(value, key)));
+}
+
+/* Drafts: unsent text per chat (FE-3.6.9). */
+
+export async function getDraft(userId, conversationId) {
+  const draft = await run(userId, ["drafts"], "readonly", ({ drafts }) => request(drafts.get(conversationId)));
+  return draft?.text ?? "";
+}
+
+export function saveDraft(userId, conversationId, text) {
+  return run(userId, ["drafts"], "readwrite", ({ drafts }) =>
+    request(text ? drafts.put({ conversationId, text }) : drafts.delete(conversationId)),
+  );
+}
+
 /**
  * Deletes everything (logout, or no login at startup). Never throws: a browser without
  * IndexedDB (or private mode) simply has nothing stored.
  */
 export async function clearMessagingData() {
+  activeUser = null;
   try {
     await opening?.promise.catch(() => {});
     connection?.db.close();

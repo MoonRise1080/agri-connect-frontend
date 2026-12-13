@@ -14,7 +14,7 @@ import useListingDetails from "@/hooks/useListingDetails";
 import { useI18n } from "@/i18n/languageContext";
 import { formatLongDate, toTitleCase } from "@/lib/format";
 import { EQUIPMENT_CONDITION_COLORS } from "@/constants/equipment";
-import ShowPhoneButton from "@/features/messaging/components/ShowPhoneButton";
+import ContactSellerButton from "@/features/messaging/components/ContactSellerButton";
 import EquipmentCard from "../components/EquipmentCard";
 import ListEquipmentDialog from "../components/ListEquipmentDialog";
 import { deleteEquipment, getEquipmentItem, getSimilarEquipment } from "../api";
@@ -86,7 +86,7 @@ export default function EquipmentDetailsPage() {
               onSaved={setListing}
             />
           ) : (
-            <ShowPhoneButton type="equipment" listing={equipment} />
+            <ContactSellerButton listingType="equipment" listing={equipment} />
           )
         }
         seller={<SellerCard seller={equipment.seller} />}
