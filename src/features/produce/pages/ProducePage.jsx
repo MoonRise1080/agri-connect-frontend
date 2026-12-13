@@ -14,12 +14,15 @@ import ProduceCard from "../components/ProduceCard";
 import ListProduceDialog from "../components/ListProduceDialog";
 import { getProduces } from "../api";
 import ProfileCompletionBanner from "@/features/profile/components/ProfileCompletionBanner";
+import ChatPromptBanner from "@/features/messaging/components/ChatPromptBanner";
+import { useMessagingKeys } from "@/features/messaging/messagingKeysContext";
 
 export default function ProducePage() {
   const [viewMode, setViewMode] = useState("grid");
   const perPage = LISTING_PAGE_SIZE[viewMode];
   const { items: produces, loading, loadingMore, hasMore, error, filters, setCategory, setSearch, reload } =
     useListingFeed(getProduces, perPage);
+  const { offerChatSetup } = useMessagingKeys();
 
   const [snackbar, setSnackbar] = useState({ show: false, header: "", message: "" });
   const showSnackbar = (header, message) => setSnackbar({ show: true, header, message });
@@ -32,6 +35,7 @@ export default function ProducePage() {
     <div className="min-h-screen bg-surface">
       <Navbar />
       <ProfileCompletionBanner />
+      <ChatPromptBanner />
       {/* Header */}
       <header className="border-b border-gray-200 bg-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -44,7 +48,13 @@ export default function ProducePage() {
             </div>
             <Dialog.Root>
               <Dialog.Trigger asChild></Dialog.Trigger>
-              <ListProduceDialog onListed={reload} />
+              <ListProduceDialog
+                onListed={() => {
+                  reload();
+                  // A seller with chat off is offered to turn it on (FE-3.2.6, MQ2)
+                  offerChatSetup();
+                }}
+              />
             </Dialog.Root>
           </div>
         </div>

@@ -16,11 +16,14 @@ import CompleteProfilePage from "@/features/profile/pages/CompleteProfilePage";
 import RequireAuth from "@/components/routing/RequireAuth";
 import AuthGate from "@/features/auth/components/AuthGate";
 import AuthPromptProvider from "@/features/auth/components/AuthPromptProvider";
+import MessagingKeysProvider from "@/features/messaging/components/MessagingKeysProvider";
 import ConsultationPageSkeleton from "@/features/consultation/components/ConsultationPageSkeleton";
 
 function App() {
   return (
     <BrowserRouter>
+      {/* Chat keys and the PIN dialogs, for any page that needs them (FE-3.2) */}
+      <MessagingKeysProvider>
       {/* Guest login dialog that any page can open (List produce / List equipment) */}
       <AuthPromptProvider>
       <Routes>
@@ -73,6 +76,7 @@ function App() {
         />
       </Routes>
       </AuthPromptProvider>
+      </MessagingKeysProvider>
     </BrowserRouter>
   );
 }

@@ -3,6 +3,7 @@ import { AuthContext } from "./authContext";
 import { getToken, setToken, clearSession } from "@/lib/session";
 import { getProfile } from "@/features/profile/api";
 import { logout as logoutRequest } from "@/features/auth/api";
+import { clearMessagingData } from "@/features/messaging/crypto/store";
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -21,12 +22,18 @@ export default function AuthProvider({ children }) {
     } catch {
       clearSession();
       setUser(null);
+      clearMessagingData();
       return null;
     }
   }, []);
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!getToken()) {
+      // No login: nothing of a previous session's chat may stay in this browser (keys, decrypted
+      // messages). Covers sessions ended by an expired token too (apiClient's 401 redirect).
+      clearMessagingData();
+      return;
+    }
     refreshUser().finally(() => setLoading(false));
   }, [refreshUser]);
 
@@ -43,6 +50,8 @@ export default function AuthProvider({ children }) {
     } finally {
       clearSession();
       setUser(null);
+      // Chat keys and decrypted messages are deleted on logout (FE-3.2.3); the next login asks for the PIN
+      await clearMessagingData();
     }
   }, []);
 

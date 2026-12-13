@@ -1,6 +1,7 @@
 // UI text per language. Only the navbar is translated so far (plan §8);
 // missing keys fall back to English. Bangla needs a review by a native speaker.
 // profile.*: English only for now (owner, FE-1.1); Bangla falls back to English.
+// listing.*, produce.*, equipment.*, contact.*, messaging.*: English only too.
 export const LANGUAGES = ["en", "bn"];
 
 export const translations = {
@@ -180,6 +181,57 @@ export const translations = {
     "contact.phoneNotShared": "The seller hasn't shared a phone number.",
     "contact.phoneError": "Couldn't get the phone number. Please try again.",
     "contact.guestReason": "Log in or sign up to see the seller's phone number.",
+
+    // Messaging keys: turning on chat, PIN unlock and reset (FE-3.2)
+    "messaging.setupTitle": "Turn on chat",
+    "messaging.setupTitleAfterListing": "Your listing is live. Turn on chat?",
+    "messaging.setupTitleSeller": "Let buyers message you",
+    "messaging.setupIntro":
+      "Messages are end-to-end encrypted: only you and the person you're chatting with can read them. Choose a recovery PIN. You'll need it to read your messages on a new device or after you log out.",
+    "messaging.setupIntroSeller":
+      "Buyers can't chat with you about your listings until you turn on chat. Messages are end-to-end encrypted: only you and the person you're chatting with can read them. Choose a recovery PIN. You'll need it to read your messages on a new device or after you log out.",
+    "messaging.pinWarning":
+      "We can't recover your PIN. If you forget it, you can reset chat, but your past messages can't be read any more.",
+    "messaging.pin": "Recovery PIN",
+    "messaging.pinHint": "At least {min} digits",
+    "messaging.pinConfirm": "Confirm PIN",
+    "messaging.showPin": "Show PIN",
+    "messaging.pinTooShort": "The PIN must be at least {min} digits.",
+    "messaging.pinDigitsOnly": "The PIN can only contain digits.",
+    "messaging.pinMismatch": "The two PINs don't match.",
+    "messaging.notNow": "Not now",
+    "messaging.cancel": "Cancel",
+    "messaging.turnOn": "Turn on chat",
+    "messaging.settingUp": "Setting up…",
+    "messaging.slowNote": "This takes a few seconds: your PIN is being turned into a key.",
+    "messaging.setupFailed": "Couldn't turn on chat. Please try again.",
+    "messaging.unlockTitle": "Enter your recovery PIN",
+    "messaging.unlockIntro": "Your messages are encrypted. Enter your recovery PIN to read them on this device.",
+    "messaging.unlock": "Unlock",
+    "messaging.unlocking": "Checking…",
+    "messaging.wrongPin": "Wrong PIN. {count} tries left before chat is locked for a while.",
+    "messaging.wrongPinLast": "Wrong PIN. 1 try left before chat is locked for a while.",
+    "messaging.locked": "Too many wrong PINs. You can try again after {time}, or reset chat.",
+    "messaging.unlockFailed": "Couldn't unlock your messages. Please try again.",
+    "messaging.loadFailed": "Couldn't load your chat settings. Please try again.",
+    "messaging.retry": "Try again",
+    "messaging.forgotPin": "Forgot PIN?",
+    "messaging.resetTitle": "Reset chat",
+    "messaging.resetWarning":
+      "Resetting gives you new keys and a new PIN. Messages from before the reset can't be read any more, on any device. The people you chat with will see that your security key changed.",
+    "messaging.newPin": "New recovery PIN",
+    "messaging.password": "Account password",
+    "messaging.passwordHint": "The password you log in with",
+    "messaging.passwordRequired": "Enter your account password.",
+    "messaging.wrongPassword": "The password is incorrect.",
+    "messaging.resetAction": "Reset chat",
+    "messaging.resetting": "Resetting…",
+    "messaging.resetFailed": "Couldn't reset chat. Please try again.",
+    "messaging.backToUnlock": "← Back to PIN",
+    "messaging.bannerTitle": "Chat is off.",
+    "messaging.bannerText": "Buyers can't message you about your listings until you turn on chat.",
+    "messaging.bannerAction": "Turn on chat",
+    "messaging.bannerDismiss": "Dismiss",
   },
   bn: {
     "nav.home": "হোম",

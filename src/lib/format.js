@@ -12,6 +12,17 @@ export function formatMonthYear(value, lang = "en") {
   });
 }
 
+/** "13 December 2026, 15:40" (or Bangla when lang is "bn"); null for no date. */
+export function formatDateTime(value, lang = "en") {
+  if (!value) return null;
+  return new Date(value).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** "13 December 2026" (or Bangla when lang is "bn"); null for no date. */
 export function formatLongDate(value, lang = "en") {
   if (!value) return null;
