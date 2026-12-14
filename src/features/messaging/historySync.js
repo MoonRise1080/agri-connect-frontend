@@ -6,6 +6,8 @@
  *
  * Progress per chat is kept in IndexedDB as meta "history:<id>":
  *   { newest, oldest, complete (all older messages fetched), since (server time for `changes`) }
+ * and the other person of each chat as meta "contacts" ({ [conversationId]: { name, avatarUrl } }),
+ * so search results can name the chat.
  *
  * Only one run at a time. Gentle on the API: one request at a time with a short pause.
  * Limits: a message hidden ("delete for me") in another browser stays searchable here until the
@@ -44,6 +46,11 @@ async function run(identity) {
   const ring = createKeyRing(identity);
   const conversations = [...(await allConversations("all")), ...(await allConversations("archived"))];
   await deleteRecordsExcept(userId, new Set(conversations.map((c) => c.id)));
+  await setMeta(
+    userId,
+    "contacts",
+    Object.fromEntries(conversations.map((c) => [c.id, { name: c.other_user?.name ?? "", avatarUrl: c.other_user?.avatar_url ?? null }])),
+  );
 
   for (const conversation of conversations) {
     await syncConversation(userId, ring, conversation);

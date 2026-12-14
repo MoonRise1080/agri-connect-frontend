@@ -32,3 +32,48 @@ export function formatLongDate(value, lang = "en") {
     year: "numeric",
   });
 }
+
+/**
+ * A short time for chat lists: "15:40" today, "Yesterday", the weekday within a week, else
+ * "3 Dec" (this year) or "3 Dec 2025". Bangla when lang is "bn"; null for no date.
+ */
+export function formatChatTime(value, lang = "en", now = new Date()) {
+  if (!value) return null;
+  const date = new Date(value);
+  const locale = lang === "bn" ? "bn-BD" : "en-GB";
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
+  if (days <= 0) return date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  if (days === 1) return lang === "bn" ? "গতকাল" : "Yesterday";
+  if (days < 7) return date.toLocaleDateString(locale, { weekday: "short" });
+  return date.toLocaleDateString(locale, {
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
+}
+
+/** "15:40" (or Bangla digits when lang is "bn"); null for no date. */
+export function formatTime(value, lang = "en") {
+  if (!value) return null;
+  return new Date(value).toLocaleTimeString(lang === "bn" ? "bn-BD" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+/**
+ * The day for a date line in a chat: "Today", "Yesterday", else "Monday, 3 December" (year added
+ * for other years). Bangla when lang is "bn"; null for no date.
+ */
+export function formatChatDay(value, lang = "en", now = new Date()) {
+  if (!value) return null;
+  const date = new Date(value);
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
+  if (days === 0) return lang === "bn" ? "আজ" : "Today";
+  if (days === 1) return lang === "bn" ? "গতকাল" : "Yesterday";
+  return date.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
+}

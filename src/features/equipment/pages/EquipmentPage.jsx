@@ -20,7 +20,7 @@ import { useMessagingKeys } from "@/features/messaging/messagingKeysContext";
 export default function EquipmentPage() {
   const [viewMode, setViewMode] = useState("grid");
   const perPage = LISTING_PAGE_SIZE[viewMode];
-  const { items: equipments, loading, loadingMore, hasMore, error, filters, setCategory, setSearch, reload } =
+  const { items: equipments, loading, loadingMore, hasMore, error, filters, setCategory, setSearch, reload, replaceItem, removeItem } =
     useListingFeed(getEquipment, perPage);
   const { offerChatSetup } = useMessagingKeys();
 
@@ -122,7 +122,7 @@ export default function EquipmentPage() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.3 }}
                   >
-                    <EquipmentCard equipment={equipment} />
+                    <EquipmentCard equipment={equipment} onSaved={replaceItem} onDeleted={() => removeItem(equipment.id)} />
                   </motion.div>
                 ))}
           </AnimatePresence>

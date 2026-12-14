@@ -5,20 +5,23 @@ import { useI18n } from "@/i18n/languageContext";
 import DeleteListingDialog from "./DeleteListingDialog";
 
 /**
- * Edit / Delete on the owner's own details page (FE-2.2.3 / 2.3.3), for both markets.
- * - `onDelete()` → promise (the feature's delete call); afterwards the page goes to `marketPath`.
+ * Edit / Delete on the owner's own listing (FE-2.2.3 / 2.3.3), for both markets: on the details page
+ * (`variant="page"`) and on the cards in place of Contact seller (`variant="card"`).
+ * - `onDelete()` → promise (the feature's delete call); afterwards `onDeleted()` runs, or the page goes
+ *   to `marketPath` when there's none.
  * - `editDialog`: the market's list dialog component; it's given `listing`, `open`, `onOpenChange` and
  *   `onSaved` (gets the updated listing after an edit).
  */
-export default function ListingOwnerActions({ listing, onDelete, marketPath, editDialog, onSaved }) {
+export default function ListingOwnerActions({ listing, onDelete, onDeleted, marketPath, editDialog, onSaved, variant = "page" }) {
   const EditDialog = editDialog;
   const { t } = useI18n();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
 
   return (
-    <div className="space-y-2">
-      <p className="text-sm text-gray-600">{t("listing.yourListing")}</p>
+    // Inside a card, clicks here (and in the dialogs, which React bubbles through) must not open the listing
+    <div className="space-y-2" onClick={variant === "card" ? (event) => event.stopPropagation() : undefined}>
+      {variant === "page" && <p className="text-sm text-gray-600">{t("listing.yourListing")}</p>}
       <div className="flex gap-3">
         <button
           type="button"
@@ -31,7 +34,7 @@ export default function ListingOwnerActions({ listing, onDelete, marketPath, edi
         <DeleteListingDialog
           title={listing.title}
           onDelete={onDelete}
-          onDeleted={() => navigate(marketPath, { replace: true })}
+          onDeleted={onDeleted ?? (() => navigate(marketPath, { replace: true }))}
         />
       </div>
 

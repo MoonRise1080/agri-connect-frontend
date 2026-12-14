@@ -171,6 +171,18 @@ export async function getUnreadCount() {
 }
 
 /**
+ * Downloads an encrypted attachment (FE-3.6.8) from its file host (Cloudinary, `attachment.url`).
+ * The one request that doesn't go through apiClient: the host isn't our API, and it must never get
+ * the login token. No cookies and no referrer are sent. → ArrayBuffer (still encrypted)
+ */
+export async function downloadAttachment(url) {
+  if (!/^https?:\/\//i.test(url ?? "")) throw new Error("Bad attachment address");
+  const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "force-cache" });
+  if (!response.ok) throw Object.assign(new Error(`Download failed (${response.status})`), { status: response.status });
+  return response.arrayBuffer();
+}
+
+/**
  * JSON without empty fields, or multipart when there are files. Files go up as "file-N": the real
  * names are only inside the encrypted content.
  */

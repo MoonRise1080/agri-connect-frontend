@@ -6,20 +6,18 @@ import CardContent from "@mui/material/CardContent";
 import { EQUIPMENT_CONDITION_COLORS } from "@/constants/equipment";
 import { toTitleCase } from "@/lib/format";
 import ContactSellerButton from "@/features/messaging/components/ContactSellerButton";
+import ListingOwnerActions from "@/components/listing/ListingOwnerActions";
+import { ListEquipmentDialog } from "./ListEquipmentDialog";
+import { deleteEquipment } from "../api";
 
 /**
  * Equipment in the market grid and in "Similar equipment". The whole card opens the details page
- * (FE-2.3.4). "Contact seller" opens the phone / chat menu (ContactSellerButton, FE-3.1); it isn't
- * shown on your own listings.
+ * (FE-2.3.4). "Contact seller" opens the phone / chat menu (ContactSellerButton, FE-3.1); on your own
+ * listings Edit and Delete take its place. `onSaved(listing)` / `onDeleted()` let the list update.
  */
-export default function EquipmentCard({ equipment }) {
+export default function EquipmentCard({ equipment, onSaved, onDeleted }) {
   const navigate = useNavigate();
   const openDetails = () => navigate(`/equipment/${equipment.id}`);
-  const truncatedDescription =
-    equipment.description.length > 150
-      ? equipment.description.substring(0, 150) + "..."
-      : equipment.description;
-
   const categoryDisplayName = toTitleCase(equipment.category);
   const conditionLabel = toTitleCase(equipment.condition);
 
@@ -35,7 +33,7 @@ export default function EquipmentCard({ equipment }) {
       role="link"
       tabIndex={0}
       aria-label={equipment.title}
-      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 group hover:shadow-lg transition-shadow duration-200 bg-surface border border-gray-200"
+      className="flex h-full flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 group hover:shadow-lg transition-shadow duration-200 bg-surface border border-gray-200"
     >
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
@@ -75,7 +73,7 @@ export default function EquipmentCard({ equipment }) {
         />
       </div>
 
-      <CardContent className="p-4 space-y-3">
+      <CardContent className="flex flex-1 flex-col p-4 space-y-3">
         <div>
           <h3 className="font-semibold text-lg text-gray-900 mb-1">
             {equipment.title}
@@ -89,8 +87,9 @@ export default function EquipmentCard({ equipment }) {
           Tk {equipment.price}
         </div>
 
-        <p className="text-sm text-gray-600 leading-relaxed min-h-[60px]">
-          {truncatedDescription}
+        {/* Always three lines high, so long and short descriptions give cards of the same size */}
+        <p className="text-sm text-gray-600 leading-relaxed line-clamp-3 h-[3lh]">
+          {equipment.description}
         </p>
 
         <div className="space-y-2 text-sm text-gray-600">
@@ -113,7 +112,21 @@ export default function EquipmentCard({ equipment }) {
           </div>
         </div>
 
-        <ContactSellerButton listingType="equipment" listing={equipment} variant="card" />
+        <div className="mt-auto">
+          {equipment.is_owner ? (
+            <ListingOwnerActions
+              variant="card"
+              listing={equipment}
+              onDelete={() => deleteEquipment(equipment.id)}
+              onDeleted={onDeleted}
+              marketPath="/equipment"
+              editDialog={ListEquipmentDialog}
+              onSaved={onSaved}
+            />
+          ) : (
+            <ContactSellerButton listingType="equipment" listing={equipment} variant="card" />
+          )}
+        </div>
       </CardContent>
     </Card>
   );

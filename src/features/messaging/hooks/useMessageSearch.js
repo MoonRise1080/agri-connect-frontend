@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { findMessageRecords } from "../crypto/store";
+import { findMessageRecords, getMeta } from "../crypto/store";
 import { syncHistory } from "../historySync";
 import { useMessagingKeys } from "../messagingKeysContext";
 
@@ -18,7 +18,8 @@ const SNIPPET_CHARS = 40; // on each side of the match
  * Matches words, sentences and numbers, ignoring case, extra spaces and thousands separators
  * ("1,200" finds "1200"). File names count too.
  *
- * → { results: [{ messageId, conversationId, mine, snippet, createdAt }] (newest first, at most 50),
+ * → { results: [{ messageId, conversationId, name, avatarUrl, mine, snippet, createdAt }]
+ *     (newest first, at most 50; name / avatarUrl of the other person, from the last download),
  *     searching, syncing }
  */
 export default function useMessageSearch(query) {
@@ -73,11 +74,14 @@ export default function useMessageSearch(query) {
         (record) => normalize(`${record.text} ${record.fileNames.join(" ")}`).includes(needle),
         MAX_RESULTS,
       ).catch(() => []);
+      const contacts = (await getMeta(identity.userId, "contacts").catch(() => null)) ?? {};
       if (!active) return;
       setResults(
         found.map((record) => ({
           messageId: record.id,
           conversationId: record.conversationId,
+          name: contacts[record.conversationId]?.name ?? "",
+          avatarUrl: contacts[record.conversationId]?.avatarUrl ?? null,
           mine: record.mine,
           snippet: snippet(record.text || record.fileNames.join(", "), query.trim()),
           createdAt: record.createdAt,

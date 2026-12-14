@@ -18,7 +18,7 @@ import ProduceCard from "../components/ProduceCard";
 import ListProduceDialog from "../components/ListProduceDialog";
 import { deleteProduce, getProduce, getSimilarProduce } from "../api";
 
-const renderSimilar = (item) => <ProduceCard produce={item} />;
+const renderSimilar = (item, actions) => <ProduceCard produce={item} {...actions} />;
 
 /**
  * /produce/:id (FE-2.2): photos, price, details, seller, description, similar produce.

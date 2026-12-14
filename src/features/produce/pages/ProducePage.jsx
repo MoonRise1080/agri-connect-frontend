@@ -20,7 +20,7 @@ import { useMessagingKeys } from "@/features/messaging/messagingKeysContext";
 export default function ProducePage() {
   const [viewMode, setViewMode] = useState("grid");
   const perPage = LISTING_PAGE_SIZE[viewMode];
-  const { items: produces, loading, loadingMore, hasMore, error, filters, setCategory, setSearch, reload } =
+  const { items: produces, loading, loadingMore, hasMore, error, filters, setCategory, setSearch, reload, replaceItem, removeItem } =
     useListingFeed(getProduces, perPage);
   const { offerChatSetup } = useMessagingKeys();
 
@@ -122,7 +122,7 @@ export default function ProducePage() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.3 }}
                   >
-                    <ProduceCard produce={produce} />
+                    <ProduceCard produce={produce} onSaved={replaceItem} onDeleted={() => removeItem(produce.id)} />
                   </motion.div>
                 ))}
           </AnimatePresence>

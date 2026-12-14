@@ -19,7 +19,7 @@ import EquipmentCard from "../components/EquipmentCard";
 import ListEquipmentDialog from "../components/ListEquipmentDialog";
 import { deleteEquipment, getEquipmentItem, getSimilarEquipment } from "../api";
 
-const renderSimilar = (item) => <EquipmentCard equipment={item} />;
+const renderSimilar = (item, actions) => <EquipmentCard equipment={item} {...actions} />;
 
 /**
  * /equipment/:id (FE-2.3): photos, rent/sale and condition badges, price, details, seller,

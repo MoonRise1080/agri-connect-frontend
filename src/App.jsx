@@ -17,6 +17,7 @@ import RequireAuth from "@/components/routing/RequireAuth";
 import AuthGate from "@/features/auth/components/AuthGate";
 import AuthPromptProvider from "@/features/auth/components/AuthPromptProvider";
 import MessagingKeysProvider from "@/features/messaging/components/MessagingKeysProvider";
+import MessagesPage from "@/features/messaging/pages/MessagesPage";
 import ConsultationPageSkeleton from "@/features/consultation/components/ConsultationPageSkeleton";
 
 function App() {
@@ -56,6 +57,24 @@ function App() {
         {/* Module 2: Equipment rent / sale */}
         <Route path="/equipment" element={<EquipmentPage />} />
         <Route path="/equipment/:id" element={<EquipmentDetailsPage />} />
+
+        {/* Messages (FE-3.4): the contact list, and the chat at /messages/:id */}
+        <Route
+          path="/messages"
+          element={
+            <RequireAuth>
+              <MessagesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/messages/:id"
+          element={
+            <RequireAuth>
+              <MessagesPage />
+            </RequireAuth>
+          }
+        />
 
         {/* Module 3: Blog */}
         <Route path="/blog" element={<BlogPage />} />

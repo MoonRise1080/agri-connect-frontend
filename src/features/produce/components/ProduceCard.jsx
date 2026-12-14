@@ -5,20 +5,18 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import { toTitleCase } from "@/lib/format";
 import ContactSellerButton from "@/features/messaging/components/ContactSellerButton";
+import ListingOwnerActions from "@/components/listing/ListingOwnerActions";
+import { ListProduceDialog } from "./ListProduceDialog";
+import { deleteProduce } from "../api";
 
 /**
  * Produce in the market grid and in "Similar produce". The whole card opens the details page
- * (FE-2.2.4). "Contact farmer" opens the phone / chat menu (ContactSellerButton, FE-3.1); it isn't
- * shown on your own listings.
+ * (FE-2.2.4). "Contact farmer" opens the phone / chat menu (ContactSellerButton, FE-3.1); on your own
+ * listings Edit and Delete take its place. `onSaved(listing)` / `onDeleted()` let the list update.
  */
-export default function ProduceCard({ produce }) {
+export default function ProduceCard({ produce, onSaved, onDeleted }) {
   const navigate = useNavigate();
   const openDetails = () => navigate(`/produce/${produce.id}`);
-  const truncatedDescription =
-    produce.description.length > 150
-      ? produce.description.substring(0, 150) + "..."
-      : produce.description;
-
   const categoryDisplayName = toTitleCase(produce.category);
 
   return (
@@ -33,7 +31,7 @@ export default function ProduceCard({ produce }) {
       role="link"
       tabIndex={0}
       aria-label={produce.title}
-      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 group hover:shadow-lg transition-shadow duration-200 bg-surface border border-gray-200"
+      className="flex h-full flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 group hover:shadow-lg transition-shadow duration-200 bg-surface border border-gray-200"
     >
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
@@ -60,7 +58,7 @@ export default function ProduceCard({ produce }) {
         )}
       </div>
 
-      <CardContent className="p-4 space-y-3">
+      <CardContent className="flex flex-1 flex-col p-4 space-y-3">
         <div>
           <h3 className="font-semibold text-lg text-gray-900 mb-1">
             {produce.title}
@@ -77,8 +75,9 @@ export default function ProduceCard({ produce }) {
           </span>
         </div>
 
-        <p className="text-sm text-gray-600 leading-relaxed min-h-[60px]">
-          {truncatedDescription}
+        {/* Always three lines high, so long and short descriptions give cards of the same size */}
+        <p className="text-sm text-gray-600 leading-relaxed line-clamp-3 h-[3lh]">
+          {produce.description}
         </p>
 
         <div className="space-y-2 text-sm text-gray-600">
@@ -100,7 +99,21 @@ export default function ProduceCard({ produce }) {
           </div>
         </div>
 
-        <ContactSellerButton listingType="produce" listing={produce} variant="card" />
+        <div className="mt-auto">
+          {produce.is_owner ? (
+            <ListingOwnerActions
+              variant="card"
+              listing={produce}
+              onDelete={() => deleteProduce(produce.id)}
+              onDeleted={onDeleted}
+              marketPath="/produce"
+              editDialog={ListProduceDialog}
+              onSaved={onSaved}
+            />
+          ) : (
+            <ContactSellerButton listingType="produce" listing={produce} variant="card" />
+          )}
+        </div>
       </CardContent>
     </Card>
   );
