@@ -88,6 +88,12 @@ export default function useListingFeed(fetchPage, perPage) {
     []
   );
   const reload = useCallback(() => load(true), [load]);
+  // After the owner edits or deletes a listing from its card
+  const replaceItem = useCallback(
+    (listing) => setItems((prev) => prev.map((item) => (item.id === listing.id ? listing : item))),
+    []
+  );
+  const removeItem = useCallback((id) => setItems((prev) => prev.filter((item) => item.id !== id)), []);
 
-  return { items, loading, loadingMore, hasMore, error, filters, setCategory, setSearch, reload };
+  return { items, loading, loadingMore, hasMore, error, filters, setCategory, setSearch, reload, replaceItem, removeItem };
 }

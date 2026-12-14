@@ -4,6 +4,7 @@ import Button from "@/components/Button";
 import { useAuth } from "@/context/authContext";
 import SignupDialog from "@/features/auth/components/SignupDialog";
 import LoginPopover from "@/features/auth/components/LoginPopover";
+import UnreadBadge from "@/features/messaging/components/UnreadBadge";
 import { useTheme } from "@/context/themeContext";
 import { useI18n } from "@/i18n/languageContext";
 import { Sun, Moon } from "lucide-react";
@@ -168,6 +169,7 @@ export default function Navbar() {
             </>
           ) : (
             <>
+              <UnreadBadge />
               <Link to="/profile">
                 <img
                   src={user?.avatar_url || "/images/user-avatar.png"}

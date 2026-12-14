@@ -9,6 +9,7 @@ import { AVATAR } from "@/constants/profile";
 import { formatMonthYear } from "@/lib/format";
 import ProfileForm from "../components/ProfileForm";
 import ProfileCompletionBanner from "../components/ProfileCompletionBanner";
+import ChatPromptBanner from "@/features/messaging/components/ChatPromptBanner";
 
 /** One read-only row: label and value, or "Not added" (amber when the field is required). */
 function DetailRow({ label, value, required = false }) {
@@ -63,6 +64,7 @@ export default function ProfilePage() {
     <div className="flex min-h-screen flex-col bg-gray-100 dark:bg-page">
       <Navbar />
       <ProfileCompletionBanner />
+      <ChatPromptBanner />
 
       {/* Header band, same as the other pages */}
       <header className="border-b border-gray-200 bg-surface">

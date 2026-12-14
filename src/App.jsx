@@ -16,11 +16,15 @@ import CompleteProfilePage from "@/features/profile/pages/CompleteProfilePage";
 import RequireAuth from "@/components/routing/RequireAuth";
 import AuthGate from "@/features/auth/components/AuthGate";
 import AuthPromptProvider from "@/features/auth/components/AuthPromptProvider";
+import MessagingKeysProvider from "@/features/messaging/components/MessagingKeysProvider";
+import MessagesPage from "@/features/messaging/pages/MessagesPage";
 import ConsultationPageSkeleton from "@/features/consultation/components/ConsultationPageSkeleton";
 
 function App() {
   return (
     <BrowserRouter>
+      {/* Chat keys and the PIN dialogs, for any page that needs them (FE-3.2) */}
+      <MessagingKeysProvider>
       {/* Guest login dialog that any page can open (List produce / List equipment) */}
       <AuthPromptProvider>
       <Routes>
@@ -54,6 +58,24 @@ function App() {
         <Route path="/equipment" element={<EquipmentPage />} />
         <Route path="/equipment/:id" element={<EquipmentDetailsPage />} />
 
+        {/* Messages (FE-3.4): the contact list, and the chat at /messages/:id */}
+        <Route
+          path="/messages"
+          element={
+            <RequireAuth>
+              <MessagesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/messages/:id"
+          element={
+            <RequireAuth>
+              <MessagesPage />
+            </RequireAuth>
+          }
+        />
+
         {/* Module 3: Blog */}
         <Route path="/blog" element={<BlogPage />} />
         <Route path="/blog/:id" element={<BlogDetailsPage />} />
@@ -73,6 +95,7 @@ function App() {
         />
       </Routes>
       </AuthPromptProvider>
+      </MessagingKeysProvider>
     </BrowserRouter>
   );
 }

@@ -13,12 +13,12 @@ import ListingOwnerActions from "@/components/listing/ListingOwnerActions";
 import useListingDetails from "@/hooks/useListingDetails";
 import { useI18n } from "@/i18n/languageContext";
 import { formatLongDate, toTitleCase } from "@/lib/format";
-import ShowPhoneButton from "@/features/messaging/components/ShowPhoneButton";
+import ContactSellerButton from "@/features/messaging/components/ContactSellerButton";
 import ProduceCard from "../components/ProduceCard";
 import ListProduceDialog from "../components/ListProduceDialog";
 import { deleteProduce, getProduce, getSimilarProduce } from "../api";
 
-const renderSimilar = (item) => <ProduceCard produce={item} />;
+const renderSimilar = (item, actions) => <ProduceCard produce={item} {...actions} />;
 
 /**
  * /produce/:id (FE-2.2): photos, price, details, seller, description, similar produce.
@@ -90,7 +90,7 @@ export default function ProduceDetailsPage() {
               onSaved={setListing}
             />
           ) : (
-            <ShowPhoneButton type="produce" listing={produce} />
+            <ContactSellerButton listingType="produce" listing={produce} />
           )
         }
         seller={<SellerCard seller={produce.seller} title={t("produce.farmer")} />}
