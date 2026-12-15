@@ -5,6 +5,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import BlogFormDialog from "../components/BlogFormDialog";
 import { useAuth } from "@/context/authContext";
+import { cardPhotoProps } from "@/lib/listingPhotos";
 import { getBlogs, getBlogCategories } from "../api";
 
 
@@ -263,7 +264,7 @@ const Blog = () => {
                 >
                   {blog.image_url && (
                     <img
-                      src={blog.image_url}
+                      {...cardPhotoProps(blog.image_url)}
                       alt={blog.title}
                       className="w-full h-48 object-cover"
                     />

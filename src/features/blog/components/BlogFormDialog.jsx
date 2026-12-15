@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { getErrorMessage } from "@/lib/apiClient";
+import { thumbnailPhotoProps } from "@/lib/listingPhotos";
 import { createBlog, updateBlog } from "../api";
 
 const BlogFormDialog = ({ isOpen, onClose, onBlogAdded, blogToEdit }) => {
@@ -318,7 +319,7 @@ const BlogFormDialog = ({ isOpen, onClose, onBlogAdded, blogToEdit }) => {
                   </p>
                   <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
                     <img
-                      src={imagePreview}
+                      {...thumbnailPhotoProps(imagePreview)}
                       alt="Preview"
                       className="max-w-full h-40 object-cover rounded-lg mx-auto"
                     />
