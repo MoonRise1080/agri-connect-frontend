@@ -5,6 +5,7 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import { EQUIPMENT_CONDITION_COLORS } from "@/constants/equipment";
 import { toTitleCase } from "@/lib/format";
+import { cardPhotoProps } from "@/lib/listingPhotos";
 import ContactSellerButton from "@/features/messaging/components/ContactSellerButton";
 import ListingOwnerActions from "@/components/listing/ListingOwnerActions";
 import { ListEquipmentDialog } from "./ListEquipmentDialog";
@@ -38,7 +39,7 @@ export default function EquipmentCard({ equipment, onSaved, onDeleted }) {
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
           <img
-            src={equipment.image_urls?.[0] || "/placeholder-equipment.svg"}
+            {...cardPhotoProps(equipment.image_urls?.[0] || "/placeholder-equipment.svg")}
             alt={equipment.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
           />

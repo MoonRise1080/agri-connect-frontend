@@ -4,6 +4,7 @@ import { MapPin, Calendar, Package } from "lucide-react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import { toTitleCase } from "@/lib/format";
+import { cardPhotoProps } from "@/lib/listingPhotos";
 import ContactSellerButton from "@/features/messaging/components/ContactSellerButton";
 import ListingOwnerActions from "@/components/listing/ListingOwnerActions";
 import { ListProduceDialog } from "./ListProduceDialog";
@@ -36,7 +37,7 @@ export default function ProduceCard({ produce, onSaved, onDeleted }) {
       <div className="relative">
         <div className="aspect-[4/3] bg-gray-100 rounded-t-lg overflow-hidden">
           <img
-            src={produce.image_urls?.[0] || "/placeholder.svg"}
+            {...cardPhotoProps(produce.image_urls?.[0] || "/placeholder.svg")}
             alt={produce.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
           />

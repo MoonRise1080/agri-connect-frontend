@@ -3,6 +3,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import { Dialog } from "radix-ui";
 import { ChevronLeft, ChevronRight, ImageOff, X } from "lucide-react";
 import { useI18n } from "@/i18n/languageContext";
+import { fullScreenPhotoProps, galleryPhotoProps, thumbnailPhotoProps } from "@/lib/listingPhotos";
 
 /** Index of the selected slide, kept in step with an Embla carousel. */
 function useSelectedIndex(emblaApi, initial = 0) {
@@ -84,7 +85,7 @@ function Lightbox({ images, alt, startIndex, onClose }) {
                 {images.map((src, i) => (
                   <div key={src + i} className="flex h-full min-w-0 flex-[0_0_100%] items-center justify-center px-4 pb-4">
                     <img
-                      src={src}
+                      {...fullScreenPhotoProps(src)}
                       alt={t("listing.photoAlt").replace("{title}", alt).replace("{n}", i + 1)}
                       className="h-full w-full object-contain"
                     />
@@ -148,10 +149,9 @@ export default function ImageGallery({ images = [], alt = "" }) {
                 className="aspect-[4/3] min-w-0 flex-[0_0_100%] cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-green-600"
               >
                 <img
-                  src={src}
+                  {...galleryPhotoProps(src, i === 0 ? "eager" : "lazy")}
                   alt={t("listing.photoAlt").replace("{title}", alt).replace("{n}", i + 1)}
                   className="h-full w-full object-contain"
-                  loading={i === 0 ? "eager" : "lazy"}
                 />
               </button>
             ))}
@@ -179,7 +179,7 @@ export default function ImageGallery({ images = [], alt = "" }) {
                 i === selected ? "border-green-600" : "border-transparent opacity-70 hover:opacity-100"
               }`}
             >
-              <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" />
+              <img {...thumbnailPhotoProps(src)} alt="" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

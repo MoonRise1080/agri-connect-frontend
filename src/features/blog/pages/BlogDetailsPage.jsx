@@ -5,6 +5,7 @@ import Footer from "@/components/layout/Footer";
 import BlogFormDialog from "../components/BlogFormDialog";
 import { useAuth } from "@/context/authContext";
 import { getErrorMessage } from "@/lib/apiClient";
+import { articlePhotoProps } from "@/lib/listingPhotos";
 import { getBlog, deleteBlog } from "../api";
 
 const BlogDetails = () => {
@@ -188,7 +189,7 @@ const BlogDetails = () => {
           {blog.image_url && (
             <div className="w-full h-64 md:h-96">
               <img
-                src={blog.image_url}
+                {...articlePhotoProps(blog.image_url)}
                 alt={blog.title}
                 className="w-full h-full object-cover"
               />

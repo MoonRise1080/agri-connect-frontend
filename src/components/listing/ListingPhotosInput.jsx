@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Upload, X } from "lucide-react";
 import { MAX_LISTING_IMAGES } from "@/constants/listing";
+import { thumbnailPhotoProps } from "@/lib/listingPhotos";
 
 /**
  * Photo picker of the list / edit dialogs (both markets): drag & drop or browse,
@@ -81,7 +82,8 @@ export default function ListingPhotosInput({ images, onChange, inputId, label, e
         <div className="grid grid-cols-3 gap-2 mt-4">
           {images.map((image) => (
             <div key={image.id} className="relative group">
-              <img src={image.url} alt="Preview" className="w-full h-32 object-cover rounded-md" />
+              {/* Only the preview is a small copy; `image.url` stays the original, which is what gets saved */}
+              <img {...thumbnailPhotoProps(image.url)} alt="Preview" className="w-full h-32 object-cover rounded-md" />
               <button
                 type="button"
                 aria-label="Remove photo"
