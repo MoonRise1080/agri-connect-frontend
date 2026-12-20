@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { INBOX_PAGE_SIZE } from "@/constants/messaging";
+import { INBOX_MORE_SIZE, INBOX_PAGE_SIZE } from "@/constants/messaging";
 import { deleteConversation, getConversations, setConversationState } from "../api";
 import { deleteConversationRecords } from "../crypto/store";
 import { upToDateConversation } from "../keyUpkeep";
@@ -11,11 +11,21 @@ import usePolling from "./usePolling";
 
 const POLL_MS = 30_000;
 const SEARCH_DELAY_MS = 300;
+const REFRESH_DEBOUNCE_MS = 400; // FQ9-b: bursts of refresh triggers become one quiet inbox load
 const MAX_PER_PAGE = 50; // backend messaging.inbox_max_per_page
+
+/** Whether the API's pagination says there are chats after `page`. */
+function hasMorePages(pagination, page) {
+  const current = pagination?.current_page ?? page;
+  const last = pagination?.last_page ?? current;
+  return current < last;
+}
 
 /**
  * The contact list (FE-3.3.2; plan §3.2 "Contact list"). Needs the chat keys (status "ready").
- * Name search goes to the API (message text: useMessageSearch). Polls every 30 s while visible.
+ * Name search goes to the API (message text: useMessageSearch). Polls every 30 s while visible;
+ * `refresh()` is debounced (FE-6.2.2, FQ9-b) so a burst of triggers makes one quiet reload 400 ms
+ * later, and resolves once that load has finished.
  *
  * Each conversation is the API's plus `lastMessage`: its last message opened (messageContent.js)
  * for the preview line, or null.
@@ -32,8 +42,23 @@ export default function useConversations({ search = "", filter = "all" } = {}) {
   const [loadingMore, setLoadingMore] = useState(false);
   const listRef = useRef(list);
   const request = useRef(0); // ignores answers to outdated requests
-  const pages = useRef(0); // pages loaded
+  const loaded = useRef(0); // chats loaded for the current search / filter
+  const moreBusy = useRef(false); // one loadMore at a time
   const checked = useRef(new Set()); // conversations already checked for an outdated key
+  const refreshTimer = useRef(null);
+  const refreshWaiters = useRef([]);
+
+  const cancelScheduledRefresh = useCallback(() => {
+    if (refreshTimer.current != null) {
+      clearTimeout(refreshTimer.current);
+      refreshTimer.current = null;
+    }
+    const waiters = refreshWaiters.current;
+    refreshWaiters.current = [];
+    waiters.forEach((resolve) => resolve());
+  }, []);
+
+  useEffect(() => () => cancelScheduledRefresh(), [cancelScheduledRefresh]);
 
   const update = useCallback((change) => {
     listRef.current = { ...listRef.current, ...change };
@@ -62,21 +87,29 @@ export default function useConversations({ search = "", filter = "all" } = {}) {
     [identity, ring],
   );
 
-  /** Loads `count` pages from the first (a refresh keeps as many as are shown). */
-  const fetchPages = useCallback(
-    async (count) => {
-      const perPage = Math.min(MAX_PER_PAGE, INBOX_PAGE_SIZE * count);
-      const first = await getConversations({ search: query, filter, page: 1, perPage });
-      let data = first.data;
-      let page = 1;
-      const last = first.pagination?.last_page ?? 1;
-      // More than 50 shown: the rest in pages of 50
-      while (data.length < INBOX_PAGE_SIZE * count && page < last) {
-        page += 1;
-        const next = await getConversations({ search: query, filter, page, perPage });
-        data = data.concat(next.data);
+  /**
+   * Loads the first `total` chats from the start (used by the first load and refresh, which keeps
+   * as many chats as are shown). Up to 50 chats that is one call (`per_page=20` at first). More
+   * than 50: the first 50 in one call, then steps of 10 whose `page` matches the offset
+   * (`page = offset / 10 + 1`), so the API's page / per_page arithmetic stays exact.
+   */
+  const fetchFirst = useCallback(
+    async (total) => {
+      const goal = Math.max(INBOX_PAGE_SIZE, Math.ceil(total / INBOX_MORE_SIZE) * INBOX_MORE_SIZE);
+      if (goal <= MAX_PER_PAGE) {
+        const first = await getConversations({ search: query, filter, page: 1, perPage: goal });
+        return { data: first.data, hasMore: hasMorePages(first.pagination, 1) };
       }
-      return { data, hasMore: page < last };
+      const first = await getConversations({ search: query, filter, page: 1, perPage: MAX_PER_PAGE });
+      let data = first.data;
+      let hasMore = hasMorePages(first.pagination, 1);
+      for (let offset = MAX_PER_PAGE; hasMore && offset < goal && data.length === offset; offset += INBOX_MORE_SIZE) {
+        const page = offset / INBOX_MORE_SIZE + 1;
+        const next = await getConversations({ search: query, filter, page, perPage: INBOX_MORE_SIZE });
+        data = data.concat(next.data);
+        hasMore = hasMorePages(next.pagination, page);
+      }
+      return { data: data.slice(0, goal), hasMore };
     },
     [query, filter],
   );
@@ -86,37 +119,60 @@ export default function useConversations({ search = "", filter = "all" } = {}) {
       const id = ++request.current;
       if (!quiet) update({ status: "loading", error: null });
       try {
-        const { data, hasMore } = await fetchPages(count);
+        const { data, hasMore } = await fetchFirst(count);
         const conversations = await decorate(data);
         if (id !== request.current) return;
-        pages.current = count;
+        loaded.current = conversations.length;
         update({ conversations: unique(conversations), status: "ready", error: null, hasMore });
       } catch (error) {
         if (id !== request.current) return;
         if (!quiet || listRef.current.status !== "ready") update({ status: "error", error });
       }
     },
-    [fetchPages, decorate, update],
+    [fetchFirst, decorate, update],
   );
 
   useEffect(() => {
+    cancelScheduledRefresh();
     request.current++;
-    pages.current = 0;
+    loaded.current = 0;
     checked.current = new Set();
     if (!identity) {
       update({ conversations: [], status: "idle", error: null, hasMore: false });
       return;
     }
-    load(1);
-  }, [identity, load, update]);
+    load(INBOX_PAGE_SIZE);
+  }, [identity, load, update, cancelScheduledRefresh]);
 
-  const refresh = useCallback(() => (identity ? load(Math.max(1, pages.current), { quiet: true }) : undefined), [identity, load]);
+  /**
+   * Quiet inbox reload (as many chats as are shown), debounced (FQ9-b): callers in the same 400 ms
+   * burst share one load. The returned promise resolves when that load finishes or is cancelled.
+   */
+  const refresh = useCallback(() => {
+    if (!identity) return Promise.resolve();
+    return new Promise((resolve) => {
+      refreshWaiters.current.push(resolve);
+      if (refreshTimer.current != null) return;
+      refreshTimer.current = setTimeout(() => {
+        refreshTimer.current = null;
+        const waiters = refreshWaiters.current;
+        refreshWaiters.current = [];
+        Promise.resolve(load(Math.max(INBOX_PAGE_SIZE, loaded.current), { quiet: true }))
+          .catch(() => {})
+          .finally(() => waiters.forEach((done) => done()));
+      }, REFRESH_DEBOUNCE_MS);
+    });
+  }, [identity, load]);
 
   // Real-time (FE-4.4): any change to this user's inbox (new message, edit, delete, read, state,
-  // deleted chat) arrives as ConversationUpdated on private-user.{id}; quiet refresh keeps the
-  // order, previews and unread counts up to date. Polling every 30 s is only the fallback when
-  // Pusher is unreachable or not configured.
+  // deleted chat) arrives as ConversationUpdated on private-user.{id}; the debounced quiet
+  // refresh (FQ9-b) keeps the order, previews and unread counts up to date. Polling every 30 s is
+  // only the fallback when Pusher is unreachable or not configured.
   const live = useEchoConnected(Boolean(identity));
+  const liveRef = useRef(live);
+  useEffect(() => {
+    liveRef.current = live;
+  }, [live]);
   const onConversationUpdated = useCallback(() => {
     if (listRef.current.status === "ready") refresh();
   }, [refresh]);
@@ -135,15 +191,35 @@ export default function useConversations({ search = "", filter = "all" } = {}) {
 
   usePolling(refresh, POLL_MS, Boolean(identity) && list.status === "ready" && !live);
 
+  /**
+   * Scroll paging (decision SP7): appends the next 10 chats (`per_page=10`, the page that starts
+   * at offset = chats already loaded) instead of fetching everything again. A refresh that starts
+   * meanwhile wins: its answer replaces the list and this one is dropped.
+   */
   const loadMore = useCallback(async () => {
-    if (!listRef.current.hasMore || loadingMore || listRef.current.status !== "ready") return;
+    const current = listRef.current;
+    if (!current.hasMore || moreBusy.current || current.status !== "ready") return;
+    const id = request.current;
+    const offset = loaded.current;
+    const page = Math.floor(offset / INBOX_MORE_SIZE) + 1;
+    moreBusy.current = true;
     setLoadingMore(true);
     try {
-      await load(pages.current + 1, { quiet: true });
+      const next = await getConversations({ search: query, filter, page, perPage: INBOX_MORE_SIZE });
+      const more = await decorate(next.data);
+      if (id !== request.current) return;
+      loaded.current = offset + next.data.length;
+      update({
+        conversations: unique([...listRef.current.conversations, ...more]),
+        hasMore: hasMorePages(next.pagination, page),
+      });
+    } catch {
+      // Keep what is shown; the next scroll or refresh tries again.
     } finally {
+      moreBusy.current = false;
       setLoadingMore(false);
     }
-  }, [load, loadingMore]);
+  }, [decorate, filter, query, update]);
 
   const setState = useCallback(
     async (id, changes) => {
@@ -155,7 +231,7 @@ export default function useConversations({ search = "", filter = "all" } = {}) {
         update({ conversations: before });
         throw error;
       }
-      if ("muted" in changes) notifyUnreadChanged();
+      if ("muted" in changes && !liveRef.current) notifyUnreadChanged();
       await refresh(); // order (pinned first) and the filters come from the API
     },
     [update, refresh],
@@ -165,7 +241,7 @@ export default function useConversations({ search = "", filter = "all" } = {}) {
     async (id) => {
       await deleteConversation(id);
       update({ conversations: listRef.current.conversations.filter((c) => c.id !== id) });
-      notifyUnreadChanged();
+      if (!liveRef.current) notifyUnreadChanged();
       if (identity) deleteConversationRecords(identity.userId, id).catch(() => {});
     },
     [identity, update],

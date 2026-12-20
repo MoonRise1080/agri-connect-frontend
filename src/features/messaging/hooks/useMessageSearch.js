@@ -11,9 +11,11 @@ const SNIPPET_CHARS = 40; // on each side of the match
 
 /**
  * Searching message text (FE-3.3.4; plan §3.2 "Search", E7). Message text is only readable in the
- * browser, so this searches the decrypted messages in IndexedDB. While mounted (the Messages page)
- * it keeps the history download going (historySync.js): at once, every 5 minutes, and when a
- * search starts more than a minute after the last download (new chats become searchable).
+ * browser, so this searches the decrypted messages in IndexedDB. The history download
+ * (historySync.js) starts **lazily on the first non-empty search** (FE-6.2.1, decision FQ9-a) —
+ * opening Messages downloads nothing. Once started while mounted (the Messages page) it keeps
+ * going: at once, every 5 minutes while visible, and when a search starts more than a minute after
+ * the last download (new chats become searchable).
  *
  * Matches words, sentences and numbers, ignoring case, extra spaces and thousands separators
  * ("1,200" finds "1200"). File names count too.
@@ -24,14 +26,21 @@ const SNIPPET_CHARS = 40; // on each side of the match
  */
 export default function useMessageSearch(query) {
   const { identity } = useMessagingKeys();
+  const userId = identity?.userId ?? null;
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [synced, setSynced] = useState(0); // bumps after each download, to search again
+  const [activeFor, setActiveFor] = useState(null); // user whose lazy history sync has started
   const sync = useRef({ run: null, startedAt: 0 });
 
+  // A logout / another login starts inactive again: that user's first search downloads again.
   useEffect(() => {
-    if (!identity) return undefined;
+    setActiveFor(null);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!identity || activeFor !== identity.userId) return undefined;
     let active = true;
     const state = sync.current;
     const run = () => {
@@ -49,16 +58,24 @@ export default function useMessageSearch(query) {
     return () => {
       active = false;
       state.run = null;
+      state.startedAt = 0;
       clearInterval(timer);
     };
-  }, [identity]);
+  }, [identity, activeFor]);
 
   const needle = normalize(query ?? "");
   const searchingNow = Boolean(needle);
 
+  // FQ9-a: start the download on the first search use, then catch up on later searches when the
+  // last download is older than a minute (the 5-minute refresh stays running while mounted/visible).
   useEffect(() => {
-    if (searchingNow && Date.now() - sync.current.startedAt > SYNC_ON_SEARCH_MS) sync.current.run?.();
-  }, [searchingNow]);
+    if (!identity || !searchingNow) return;
+    if (activeFor !== identity.userId) {
+      setActiveFor(identity.userId);
+      return;
+    }
+    if (Date.now() - sync.current.startedAt > SYNC_ON_SEARCH_MS) sync.current.run?.();
+  }, [identity, searchingNow, activeFor]);
 
   useEffect(() => {
     if (!identity || !needle) {

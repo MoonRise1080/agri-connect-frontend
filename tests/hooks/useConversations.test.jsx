@@ -155,4 +155,171 @@ describe("FE-4.4 useConversations", () => {
     expect(instances).toHaveLength(0);
     expect(mocks.polling.enabled).toBe(true);
   });
+
+  it("debounces a burst of refresh calls into one quiet inbox reload after 400 ms (FQ9-b, FE-6.2.2)", async () => {
+    const { result } = renderHook(() => useConversations({ search: "", filter: "all" }));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    mocks.getConversations.mockClear();
+
+    let burst;
+    act(() => {
+      burst = Promise.all([result.current.refresh(), result.current.refresh(), result.current.refresh()]);
+    });
+    expect(mocks.getConversations).not.toHaveBeenCalled(); // nothing goes out at once
+
+    await act(async () => {
+      await burst;
+    });
+    expect(mocks.getConversations).toHaveBeenCalledTimes(1);
+    expect(mocks.getConversations).toHaveBeenCalledWith({ search: "", filter: "all", page: 1, perPage: 20 });
+  });
+
+  it("coalesces a burst of ConversationUpdated events into one quiet reload while live (FQ9-b)", async () => {
+    const { result } = renderHook(() => useConversations({ search: "", filter: "all" }));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    const pusher = instances[0];
+    act(() => pusher.setState("connected"));
+    await waitFor(() => expect(mocks.getConversations).toHaveBeenCalledTimes(2)); // catch-up on connect
+    mocks.getConversations.mockClear();
+
+    const updated = conversation({
+      unread_count: 3,
+      last_message: { ...conversation().last_message, id: 12, ciphertext: "newest" },
+    });
+    mocks.getConversations.mockResolvedValue({
+      data: [updated],
+      pagination: { current_page: 1, last_page: 1 },
+    });
+    act(() => {
+      for (const reason of ["message_sent", "messages_read", "message_edited"]) {
+        pusher.emit("private-user.1", "ConversationUpdated", {
+          conversation_id: 5,
+          reason,
+          unread_count: 3,
+        });
+      }
+    });
+    await waitFor(() => expect(result.current.conversations[0].unread_count).toBe(3), { timeout: 2000 });
+    expect(mocks.getConversations).toHaveBeenCalledTimes(1);
+    expect(result.current.conversations[0].last_message.id).toBe(12);
+  });
+});
+
+/** The API's page / per_page paging over a fixed list of chats. */
+function paged(all) {
+  return async ({ page = 1, perPage = 20 } = {}) => ({
+    data: all.slice((page - 1) * perPage, page * perPage),
+    pagination: { current_page: page, last_page: Math.max(1, Math.ceil(all.length / perPage)) },
+  });
+}
+
+describe("FE-6.4 useConversations scroll paging (decision SP7)", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_PUSHER_APP_KEY", "");
+    vi.stubEnv("VITE_PUSHER_APP_CLUSTER", "");
+    setToken("jwt-token-1");
+    resetPusher();
+    mocks.useMessagingKeys.mockReset();
+    mocks.getConversations.mockReset();
+    mocks.useMessagingKeys.mockReturnValue({ identity: { userId: 1, version: 1, publicKey: "pk", privateKey: "sk" } });
+    mocks.polling.task = null;
+    mocks.polling.enabled = false;
+    mocks.polling.intervalMs = null;
+  });
+
+  afterEach(() => {
+    disconnectEcho();
+    resetPusher();
+    vi.unstubAllEnvs();
+  });
+
+  it("loads 20 chats first, then appends 10 at a time when loadMore runs", async () => {
+    const all = Array.from({ length: 35 }, (_, index) => conversation({ id: index + 1 }));
+    mocks.getConversations.mockImplementation(paged(all));
+
+    const { result } = renderHook(() => useConversations({ search: "", filter: "all" }));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(mocks.getConversations).toHaveBeenNthCalledWith(1, { search: "", filter: "all", page: 1, perPage: 20 });
+    expect(result.current.conversations.map((c) => c.id)).toEqual(all.slice(0, 20).map((c) => c.id));
+    expect(result.current.hasMore).toBe(true);
+
+    // Scroll down: page 3 with per_page 10 is offset 20 — the chats after the first 20.
+    await act(async () => {
+      await result.current.loadMore();
+    });
+    expect(mocks.getConversations).toHaveBeenNthCalledWith(2, { search: "", filter: "all", page: 3, perPage: 10 });
+    expect(result.current.conversations.map((c) => c.id)).toEqual(all.slice(0, 30).map((c) => c.id));
+    expect(result.current.hasMore).toBe(true);
+
+    await act(async () => {
+      await result.current.loadMore();
+    });
+    expect(mocks.getConversations).toHaveBeenNthCalledWith(3, { search: "", filter: "all", page: 4, perPage: 10 });
+    expect(result.current.conversations.map((c) => c.id)).toEqual(all.map((c) => c.id)); // 35, no duplicates
+    expect(result.current.hasMore).toBe(false);
+    expect(result.current.loadingMore).toBe(false);
+
+    // No more chats: loadMore is a no-op.
+    await act(async () => {
+      await result.current.loadMore();
+    });
+    expect(mocks.getConversations).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps as many chats as are shown on refresh, reading more than 50 as 50 + steps of 10", async () => {
+    const all = Array.from({ length: 65 }, (_, index) => conversation({ id: index + 1 }));
+    mocks.getConversations.mockImplementation(paged(all));
+
+    const { result } = renderHook(() => useConversations({ search: "", filter: "all" }));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    for (let i = 0; i < 4; i += 1) {
+      await act(async () => {
+        await result.current.loadMore();
+      });
+    }
+    expect(result.current.conversations).toHaveLength(60); // 20 + 4 × 10
+    expect(result.current.hasMore).toBe(true);
+
+    mocks.getConversations.mockClear();
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(mocks.getConversations).toHaveBeenNthCalledWith(1, { search: "", filter: "all", page: 1, perPage: 50 });
+    expect(mocks.getConversations).toHaveBeenNthCalledWith(2, { search: "", filter: "all", page: 6, perPage: 10 });
+    expect(mocks.getConversations).toHaveBeenCalledTimes(2);
+    expect(result.current.conversations).toHaveLength(60);
+    expect(result.current.hasMore).toBe(true);
+  });
+
+  it("drops a loadMore answer that arrives after a refresh has started", async () => {
+    const all = Array.from({ length: 35 }, (_, index) => conversation({ id: index + 1 }));
+    let releaseMore;
+    const base = paged(all);
+    mocks.getConversations.mockImplementation((params) => {
+      if (params.page === 3 && params.perPage === 10) {
+        return new Promise((resolve) => {
+          releaseMore = () => resolve(base(params));
+        });
+      }
+      return base(params);
+    });
+
+    const { result } = renderHook(() => useConversations({ search: "", filter: "all" }));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+
+    let more;
+    act(() => {
+      more = result.current.loadMore();
+    });
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(result.current.conversations).toHaveLength(20);
+
+    await act(async () => {
+      releaseMore();
+      await more;
+    });
+    expect(result.current.conversations).toHaveLength(20); // the stale append was ignored
+  });
 });

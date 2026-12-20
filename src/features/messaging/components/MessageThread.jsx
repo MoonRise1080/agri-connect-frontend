@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, Loader2, LockKeyhole } from "lucide-react";
+import { ArrowDown, LockKeyhole } from "lucide-react";
 import { useI18n } from "@/i18n/languageContext";
 import { rowKey, threadRows } from "../threadLayout";
 import DeleteMessageDialog from "./DeleteMessageDialog";
 import MessageBubble from "./MessageBubble";
+import ThreadLoadingDots from "./ThreadLoadingDots";
 import TimeSeparator from "./TimeSeparator";
 import TypingBubble from "./TypingBubble";
 
@@ -19,7 +20,9 @@ function anchorOffset(el, message) {
 
 /**
  * The messages of the open chat (FE-3.5.2; plan §3.2), newest at the bottom.
- * - Scrolling near the top loads older messages and keeps the view where it was.
+ * - Scrolling near the top loads older messages 10 at a time (decision SP7) and keeps the view
+ *   exactly where it was: the message that was first stays at the same place on screen. The
+ *   loading row has a fixed height and shows a varied 3-dot loader (`ThreadLoadingDots`).
  * - New messages scroll into view only when you're already at the bottom (or sent them yourself).
  * - `initialTarget` (a message id from search, loaded around by useMessages) is scrolled to and
  *   highlighted briefly; so is a quoted message when its quote is clicked (loaded first if needed).
@@ -154,9 +157,9 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
         aria-busy={loadingOlder || loadingNewer}
       >
         {hasMoreBefore ? (
-          // Fixed height, so the spinner appearing doesn't move the messages
-          <div className="flex h-9 items-center justify-center text-gray-500" aria-hidden={!loadingOlder}>
-            {loadingOlder && <Loader2 className="h-5 w-5 animate-spin" />}
+          // Fixed height, so the loader appearing doesn't move the messages
+          <div className="flex h-9 items-center justify-center" aria-hidden={!loadingOlder}>
+            {loadingOlder && <ThreadLoadingDots label={t("messages.loadingOlder")} />}
           </div>
         ) : (
           <p className="mx-auto mb-3 flex w-fit max-w-[90%] items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-center text-xs text-gray-600">
@@ -190,8 +193,8 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
         {typing && <TypingBubble label={t("messages.typing")} />}
 
         {hasMoreAfter && (
-          <div className="flex h-9 items-center justify-center text-gray-500" aria-hidden={!loadingNewer}>
-            {loadingNewer && <Loader2 className="h-5 w-5 animate-spin" />}
+          <div className="flex h-9 items-center justify-center" aria-hidden={!loadingNewer}>
+            {loadingNewer && <ThreadLoadingDots label={t("messages.loadingNewer")} />}
           </div>
         )}
       </div>

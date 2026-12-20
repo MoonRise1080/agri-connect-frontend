@@ -110,6 +110,45 @@ describe("MessageThread scroll position when a message arrives", () => {
     expect(layout.top()).toBe(0);
   });
 
+  it("keeps the first visible message exactly where it was when older messages are prepended", () => {
+    const initial = Array.from({ length: 10 }, (_, index) => message(11 + index));
+    const older = [message(9), message(10)];
+    const height = { value: 800 };
+    const viewWith = (messages, loadingOlder) => (
+      <MessageThread
+        thread={{ ...threadWith(messages), hasMoreBefore: true, loadingOlder }}
+        otherName="Karim"
+        myId={1}
+      />
+    );
+    const { rerender } = render(viewWith(initial, true));
+    const log = screen.getByRole("log");
+    const layout = fakeLayout(log, height);
+    Object.defineProperty(log, "getBoundingClientRect", { configurable: true, value: () => ({ top: 0 }) });
+
+    // Where the first shown message (11) sits inside the visible part of the thread (px from the top).
+    const first = log.querySelector("#message-11");
+    let top = 36;
+    Object.defineProperty(first, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({ top: top - layout.top() }),
+    });
+
+    // The user scrolls up: the thread records where message 11 is.
+    layout.scrollTo(150);
+    fireEvent.scroll(log);
+    expect(layout.top()).toBe(150);
+    expect(first.getBoundingClientRect().top).toBe(36 - 150);
+
+    // Two older messages arrive above (+100 px): the scroll position is adjusted by the same
+    // amount, so the message stays exactly where it was instead of jumping to the earliest one.
+    top = 136;
+    height.value = 900;
+    rerender(viewWith([...older, ...initial], false));
+    expect(layout.top()).toBe(250); // 150 + 100 added above
+    expect(first.getBoundingClientRect().top).toBe(36 - 150);
+  });
+
   it("scrolls my own message into view when I send it, even while the other person is typing", () => {
     const height = { value: 800 };
     const m1 = message(1);

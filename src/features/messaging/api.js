@@ -107,13 +107,16 @@ export async function startConversation(body, files = [], options = {}) {
 
 /**
  * One page of messages, **newest first** (E17). At most one of `before` / `after` / `around`.
- * → { data: [Message], meta: { has_more_before, has_more_after } }
+ * → { data: [Message], meta: { has_more_before, has_more_after }, conversation }
+ * `conversation` is the thread's Conversation (backend SP1/BE-6.2), carried by every page; its
+ * inbox-only fields are empty there (`last_message: null`, `latest_card: null`, `unread_count: 0`,
+ * SP3), which the open thread never reads — so opening a chat takes this one request (FE-6.1).
  */
 export async function getMessages(conversationId, { before, after, around, limit } = {}) {
   const { data } = await apiClient.get(`/conversations/${conversationId}/messages`, {
     params: { before, after, around, limit },
   });
-  return { data: data.data, meta: data.meta };
+  return { data: data.data, meta: data.meta, conversation: data.conversation };
 }
 
 /** Messages edited or deleted for everyone since `since` (ISO). → { data: [Message], server_time } */

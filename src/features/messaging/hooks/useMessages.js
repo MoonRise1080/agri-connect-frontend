@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MAX_ATTACHMENTS, MAX_TEXT_LENGTH, MESSAGES_PAGE_SIZE } from "@/constants/messaging";
+import { MAX_ATTACHMENTS, MAX_TEXT_LENGTH, MESSAGES_MORE_SIZE, MESSAGES_PAGE_SIZE } from "@/constants/messaging";
 import {
   deleteConversation,
   deleteMessage,
@@ -21,8 +21,9 @@ import { notifyUnreadChanged } from "../unreadEvents";
 import { useEchoChannel, useEchoConnected } from "./useEcho";
 import usePolling from "./usePolling";
 
-const POLL_MS = 4_000; // the open chat: every 3–5 s (plan §3.3)
-const CONVERSATION_EVERY = 3; // read ticks, online, key version: every 3rd poll (~12 s)
+const POLL_MS = 4_000; // the open chat fallback: every 3–5 s (plan §3.3)
+const LIVE_CONVERSATION_POLL_MS = 60_000; // Pusher connected: only the conversation, once a minute (FQ9-c)
+const CONVERSATION_EVERY = 3; // read ticks, online, key version: every 3rd fallback poll (~12 s)
 const AFTER_LIMIT = 100; // backend messaging.max_page_size
 
 const EMPTY = {
@@ -44,11 +45,17 @@ let localCounter = 0;
 /**
  * One open chat (FE-3.3.3; plan §3.2, §3.3). Needs the chat keys (status "ready").
  *
- * Loads the newest page, or the page around `options.around` (jump from search). Polls every 4 s
- * while the tab is visible: new messages (`after`), edits and deletions (`changes`), and every
- * third time the conversation (read ticks, online, key version). Marks the chat read while it is
- * visible and showing the newest messages. Keeps the chat key renewed after key resets
- * (keyUpkeep.js) and stores decrypted messages for search.
+ * Loads the newest page of 30 messages, or the page around `options.around` (jump from search),
+ * together with the thread's conversation from the same response (FE-6.1, backend SP1) — one
+ * request to open a chat; an outdated copy of my chat key is renewed after it arrives. Scrolling
+ * up loads 10 more older messages at a time (`MESSAGES_MORE_SIZE`, decision SP7). Fallback polling
+ * every 4 s while the tab is visible: new messages (`after`), edits and deletions (`changes`), and
+ * every third time the conversation (read ticks, online, key version). While Pusher is connected
+ * (FQ9-c option B) it polls no `after`/`changes`, only the conversation once a minute for online /
+ * key lines; a `ConversationUpdated` `message_edited` event runs one `changes` request, and full
+ * 4 s polling returns when the connection drops (reconnect catches up once). Marks the chat read
+ * while it is visible and showing the newest messages. Keeps the chat key renewed after key
+ * resets (keyUpkeep.js) and stores decrypted messages for search.
  *
  * Messages are opened (messageContent.js: `text`, `files`, `unreadable`). Messages sent from here
  * also have `localId`, `status` ("sending" | "sent" | "failed"), `progress` (upload, 0–1) and
@@ -69,9 +76,14 @@ export default function useMessages(conversationId, options = {}) {
   const ring = useMemo(() => (identity ? createKeyRing(identity) : null), [identity]);
   const [view, setView] = useState(EMPTY);
   // Real-time (FE-4.3): with Pusher connected, live events deliver new messages, deletions and
-  // read receipts; polling stays for edits, system lines, online status and key changes, and is
-  // the full fallback whenever the connection is down or not configured.
+  // read receipts; the conversation still refreshes once a minute for online / key lines, edits
+  // arrive via the one-shot `changes` on `message_edited` (FE-6.2.3), and full 4 s polling is the
+  // fallback whenever the connection is down or not configured.
   const live = useEchoConnected(Boolean(identity) && Boolean(conversationId));
+  const liveRef = useRef(live);
+  useEffect(() => {
+    liveRef.current = live;
+  }, [live]);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadingNewer, setLoadingNewer] = useState(false);
   const viewRef = useRef(EMPTY);
@@ -125,7 +137,7 @@ export default function useMessages(conversationId, options = {}) {
         current(mine, () =>
           update((v) => ({ conversation: { ...v.conversation, ...result } })),
         );
-        notifyUnreadChanged();
+        if (!liveRef.current) notifyUnreadChanged();
       } catch {
         // tried again after the next poll
       }
@@ -159,8 +171,11 @@ export default function useMessages(conversationId, options = {}) {
     }
     update({ ...EMPTY, status: "loading" });
     try {
-      const conversation = await fetchConversation(conversationId);
+      // FE-6.1 (backend SP1): the messages response carries the thread's conversation, so opening a
+      // chat is one request. My copy of the chat key is still renewed first when it's from before a
+      // reset of mine (upToDateConversation reloads the conversation itself when it renews).
       const page = await getMessages(conversationId, around ? { around, limit: MESSAGES_PAGE_SIZE } : { limit: MESSAGES_PAGE_SIZE });
+      const conversation = await upToDateConversation(identity, page.conversation);
       const messages = (await open(conversation, page.data)).reverse();
       current(mine, () => {
         poll.current.since = startOfChanges(messages, conversation);
@@ -178,7 +193,7 @@ export default function useMessages(conversationId, options = {}) {
       const status = error?.response?.status;
       current(mine, () => update({ ...EMPTY, status: status === 404 || status === 403 ? "not-found" : "error", error }));
     }
-  }, [identity, conversationId, around, fetchConversation, open, current, update, remember, afterArrival]);
+  }, [identity, conversationId, around, open, current, update, remember, afterArrival]);
 
   useEffect(() => {
     load();
@@ -187,10 +202,11 @@ export default function useMessages(conversationId, options = {}) {
   // ---- polling and live sync ---------------------------------------------------------------
 
   /**
-   * One background sync: messages edited/deleted since the cursor (`changes`), new messages with
-   * `after` (fallback only: skipped while Pusher is connected, or after a jump, or while a message
-   * is being sent), and every third time the conversation (read ticks, online, key version).
-   * `forceAfter` is used once on reconnect to catch up on new messages missed while offline.
+   * One background sync. Fallback (Pusher not connected): `changes` (edits/deletions since the
+   * cursor), new messages with `after`, and every third time the conversation. While Pusher is
+   * connected (FQ9-c option B): no `changes` or `after`; only the conversation, once a minute
+   * (online status, key version, system lines). `forceAfter` runs once on reconnect to catch up on
+   * messages, edits and conversation state missed while offline.
    */
   const sync = useCallback(async (forceAfter = false) => {
     const mine = session.current;
@@ -201,11 +217,13 @@ export default function useMessages(conversationId, options = {}) {
     // While a message is being sent, its copy from `after` would show twice: wait for the answer
     const sending = messages.some((m) => m.status === "sending");
     const fetchAfter = forceAfter ? !hasMoreAfter && !sending : !live && !hasMoreAfter && !sending;
+    const fetchChanges = (forceAfter || !live) && Boolean(poll.current.since);
+    const wantsConversation = live || forceAfter || count % CONVERSATION_EVERY === 0;
 
     const [changes, page, fresh] = await Promise.all([
-      poll.current.since ? getMessageChanges(id, poll.current.since) : null,
+      fetchChanges ? getMessageChanges(id, poll.current.since) : null,
       fetchAfter ? getMessages(id, { after: newestId(messages) ?? 0, limit: AFTER_LIMIT }) : null,
-      forceAfter || count % CONVERSATION_EVERY === 0 ? fetchConversation(id) : null,
+      wantsConversation ? fetchConversation(id) : null,
     ]).catch((error) => {
       const code = error?.response?.status;
       if (code === 404 || code === 403) current(mine, () => update({ status: "not-found", error }));
@@ -227,9 +245,32 @@ export default function useMessages(conversationId, options = {}) {
     if (mine === session.current && (arrived.length || fresh)) await afterArrival(mine, keyed, arrived);
   }, [live, fetchConversation, open, current, update, remember, afterArrival]);
 
+  /**
+   * One-shot `changes` refresh while live (FE-6.2.3, FQ9-c option B): other people's edits arrive
+   * as `ConversationUpdated` `message_edited` on `private-user.{id}` and have no thread event, so
+   * the thread asks for the changes once instead of polling `changes` every 4 s.
+   */
+  const refreshChanges = useCallback(async () => {
+    const mine = session.current;
+    const { status, conversation } = viewRef.current;
+    const since = poll.current.since;
+    if (status !== "ready" || !since) return;
+    try {
+      const changes = await getMessageChanges(conversation.id, since);
+      const changed = await open(conversation, changes.data);
+      current(mine, () => {
+        poll.current.since = changes.server_time;
+        update((v) => ({ messages: applyChanges(v.messages, changed) }));
+        remember(changed);
+      });
+    } catch {
+      // The next fallback poll / reconnect catches up.
+    }
+  }, [open, current, update, remember]);
+
   const tick = useCallback(() => sync(false), [sync]);
 
-  usePolling(tick, POLL_MS, view.status === "ready");
+  usePolling(tick, live ? LIVE_CONVERSATION_POLL_MS : POLL_MS, view.status === "ready");
 
   // Catch up once when the Pusher connection comes up: fetch what arrived while connecting,
   // including new messages with `after`, which live mode otherwise leaves to the events.
@@ -248,7 +289,7 @@ export default function useMessages(conversationId, options = {}) {
     if (status !== "ready" || !hasMoreBefore || !oldest || loadingOlder) return;
     setLoadingOlder(true);
     try {
-      const page = await getMessages(conversation.id, { before: oldest, limit: MESSAGES_PAGE_SIZE });
+      const page = await getMessages(conversation.id, { before: oldest, limit: MESSAGES_MORE_SIZE });
       const older = (await open(conversation, page.data)).reverse();
       current(mine, () => {
         update((v) => ({ messages: merge(v.messages, older), hasMoreBefore: page.meta.has_more_before }));
@@ -476,7 +517,7 @@ export default function useMessages(conversationId, options = {}) {
         );
       });
       if (identity) deleteMessageRecords(identity.userId, [messageId]).catch(() => {});
-      notifyUnreadChanged();
+      if (!liveRef.current) notifyUnreadChanged();
     },
     [identity, current, update],
   );
@@ -489,7 +530,7 @@ export default function useMessages(conversationId, options = {}) {
       const mine = session.current;
       const conversation = await setConversationState(viewRef.current.conversation.id, changes);
       current(mine, () => update((v) => ({ conversation: { ...v.conversation, ...conversation } })));
-      if ("muted" in changes) notifyUnreadChanged();
+      if ("muted" in changes && !liveRef.current) notifyUnreadChanged();
     },
     [current, update],
   );
@@ -501,7 +542,7 @@ export default function useMessages(conversationId, options = {}) {
     await deleteConversation(id);
     current(mine, () => update({ ...EMPTY, status: "deleted" }));
     if (identity) deleteConversationRecords(identity.userId, id).catch(() => {});
-    notifyUnreadChanged();
+    if (!liveRef.current) notifyUnreadChanged();
   }, [identity, current, update]);
 
   // ---- live events on private-conversation.{id} (FE-4.3) ------------------------------------
@@ -581,6 +622,23 @@ export default function useMessages(conversationId, options = {}) {
       MessageDeleted: onLiveMessageDeleted,
       MessagesRead: onLiveMessagesRead,
     },
+    view.status === "ready" && Boolean(identity),
+  );
+
+  // FE-6.2.3 (FQ9-c option B): edits have no thread event; `ConversationUpdated` `message_edited`
+  // on the user channel runs the one-shot `changes` refresh for this chat.
+  const onInboxUpdated = useCallback(
+    (payload) => {
+      if (payload?.reason !== "message_edited") return;
+      if (payload.conversation_id != null && Number(payload.conversation_id) !== Number(conversationId)) return;
+      if (viewRef.current.status !== "ready") return;
+      refreshChanges();
+    },
+    [conversationId, refreshChanges],
+  );
+  useEchoChannel(
+    identity ? `user.${identity.userId}` : null,
+    { ConversationUpdated: onInboxUpdated },
     view.status === "ready" && Boolean(identity),
   );
 
