@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n/languageContext";
 import { errorCode } from "../api";
 import useMessages from "../hooks/useMessages";
 import usePendingFiles from "../hooks/usePendingFiles";
+import useTyping from "../hooks/useTyping";
 import { useMessagingKeys } from "../messagingKeysContext";
 import AttachmentsProvider from "./AttachmentsProvider";
 import ConversationHeader from "./ConversationHeader";
@@ -33,6 +34,13 @@ export default function ChatPane({
   const { identity } = useMessagingKeys();
   const thread = useMessages(conversationId, { around: jumpTo });
   const { status, conversation } = thread;
+  // Typing indicator (FE-4.5): Pusher client events on this chat's private channel. When the
+  // other person's newest message arrives, the bubble gives way to the message at once.
+  const lastOtherMessageId = thread.messages.reduce(
+    (max, m) => (m.id && m.sender_id != null && m.sender_id !== identity?.userId ? Math.max(max, m.id) : max),
+    0,
+  );
+  const typing = useTyping(conversationId, identity?.userId, status === "ready", lastOtherMessageId);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -135,6 +143,7 @@ export default function ChatPane({
           onLatest={showLatest}
           onReply={startReply}
           onEdit={startEdit}
+          typing={typing.typing}
         />
         <MessageComposer
           thread={thread}
@@ -145,6 +154,7 @@ export default function ChatPane({
           onCancelReply={() => setReplyTo(null)}
           editing={editing}
           onEditingChange={setEditing}
+          onTyping={typing.notifyTyping}
         />
       </>
     );
@@ -198,6 +208,7 @@ export default function ChatPane({
           onChange={change}
           onDelete={() => setDeleteOpen(true)}
           busy={busy}
+          typing={typing.typing}
         />
         {notice && (
           <p

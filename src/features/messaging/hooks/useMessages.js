@@ -15,9 +15,10 @@ import {
 import { encryptContent } from "../crypto/cipher";
 import { deleteConversationRecords, deleteMessageRecords, saveMessageRecords } from "../crypto/store";
 import { answerKeyChange, upToDateConversation } from "../keyUpkeep";
-import { createKeyRing, openMessages, sealMessage, searchRecord, withContent } from "../messageContent";
+import { createKeyRing, openMessage, openMessages, sealMessage, searchRecord, withContent } from "../messageContent";
 import { useMessagingKeys } from "../messagingKeysContext";
 import { notifyUnreadChanged } from "../unreadEvents";
+import { useEchoChannel, useEchoConnected } from "./useEcho";
 import usePolling from "./usePolling";
 
 const POLL_MS = 4_000; // the open chat: every 3–5 s (plan §3.3)
@@ -67,12 +68,17 @@ export default function useMessages(conversationId, options = {}) {
   const { identity } = useMessagingKeys();
   const ring = useMemo(() => (identity ? createKeyRing(identity) : null), [identity]);
   const [view, setView] = useState(EMPTY);
+  // Real-time (FE-4.3): with Pusher connected, live events deliver new messages, deletions and
+  // read receipts; polling stays for edits, system lines, online status and key changes, and is
+  // the full fallback whenever the connection is down or not configured.
+  const live = useEchoConnected(Boolean(identity) && Boolean(conversationId));
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadingNewer, setLoadingNewer] = useState(false);
   const viewRef = useRef(EMPTY);
   const session = useRef(0); // ignores answers that belong to a previous chat
   const poll = useRef({ since: null, count: 0 });
   const inputs = useRef(new Map()); // localId → what send() was given (for retry)
+  const inflight = useRef(new Map()); // localId → "ciphertext:iv" while sendMessage waits for its answer
   const around = options.around ?? null;
 
   const update = useCallback((change) => {
@@ -178,9 +184,15 @@ export default function useMessages(conversationId, options = {}) {
     load();
   }, [load]);
 
-  // ---- polling -----------------------------------------------------------------------------
+  // ---- polling and live sync ---------------------------------------------------------------
 
-  const tick = useCallback(async () => {
+  /**
+   * One background sync: messages edited/deleted since the cursor (`changes`), new messages with
+   * `after` (fallback only: skipped while Pusher is connected, or after a jump, or while a message
+   * is being sent), and every third time the conversation (read ticks, online, key version).
+   * `forceAfter` is used once on reconnect to catch up on new messages missed while offline.
+   */
+  const sync = useCallback(async (forceAfter = false) => {
     const mine = session.current;
     const { status, conversation, messages, hasMoreAfter } = viewRef.current;
     if (status !== "ready") return;
@@ -188,11 +200,12 @@ export default function useMessages(conversationId, options = {}) {
     const count = ++poll.current.count;
     // While a message is being sent, its copy from `after` would show twice: wait for the answer
     const sending = messages.some((m) => m.status === "sending");
+    const fetchAfter = forceAfter ? !hasMoreAfter && !sending : !live && !hasMoreAfter && !sending;
 
     const [changes, page, fresh] = await Promise.all([
       poll.current.since ? getMessageChanges(id, poll.current.since) : null,
-      hasMoreAfter || sending ? null : getMessages(id, { after: newestId(messages) ?? 0, limit: AFTER_LIMIT }),
-      count % CONVERSATION_EVERY === 0 ? fetchConversation(id) : null,
+      fetchAfter ? getMessages(id, { after: newestId(messages) ?? 0, limit: AFTER_LIMIT }) : null,
+      forceAfter || count % CONVERSATION_EVERY === 0 ? fetchConversation(id) : null,
     ]).catch((error) => {
       const code = error?.response?.status;
       if (code === 404 || code === 403) current(mine, () => update({ status: "not-found", error }));
@@ -212,9 +225,19 @@ export default function useMessages(conversationId, options = {}) {
       remember([...arrived, ...changed]);
     });
     if (mine === session.current && (arrived.length || fresh)) await afterArrival(mine, keyed, arrived);
-  }, [fetchConversation, open, current, update, remember, afterArrival]);
+  }, [live, fetchConversation, open, current, update, remember, afterArrival]);
+
+  const tick = useCallback(() => sync(false), [sync]);
 
   usePolling(tick, POLL_MS, view.status === "ready");
+
+  // Catch up once when the Pusher connection comes up: fetch what arrived while connecting,
+  // including new messages with `after`, which live mode otherwise leaves to the events.
+  const wasLive = useRef(live);
+  useEffect(() => {
+    if (live && !wasLive.current) sync(true).catch(() => {});
+    wasLive.current = live;
+  }, [live, sync]);
 
   // ---- paging and jumping ------------------------------------------------------------------
 
@@ -308,8 +331,17 @@ export default function useMessages(conversationId, options = {}) {
         const onUploadProgress = sealed.blobs.length
           ? (event) => event.total && current(mine, () => patchLocal(localId, { progress: event.loaded / event.total }))
           : undefined;
-        const message = await sendMessage(conversation.id, body, sealed.blobs, { onUploadProgress });
-        return withContent({ ...message, unreadable: false }, sealed.content);
+        // Real-time (FE-4.3): the server broadcasts MessageSent before the POST answer arrives.
+        // Remember this message's ciphertext so its own echo is skipped while the optimistic bubble
+        // is still "sending"; the response reconciles it instead.
+        const fingerprint = `${sealed.ciphertext}:${sealed.iv}`;
+        inflight.current.set(localId, fingerprint);
+        try {
+          const message = await sendMessage(conversation.id, body, sealed.blobs, { onUploadProgress });
+          return withContent({ ...message, unreadable: false }, sealed.content);
+        } finally {
+          if (inflight.current.get(localId) === fingerprint) inflight.current.delete(localId);
+        }
       };
 
       try {
@@ -471,6 +503,86 @@ export default function useMessages(conversationId, options = {}) {
     if (identity) deleteConversationRecords(identity.userId, id).catch(() => {});
     notifyUnreadChanged();
   }, [identity, current, update]);
+
+  // ---- live events on private-conversation.{id} (FE-4.3) ------------------------------------
+
+  const onLiveMessageSent = async (payload) => {
+    const incoming = payload?.message;
+    const now = viewRef.current;
+    if (!incoming || now.status !== "ready" || incoming.conversation_id !== conversationId) return;
+    const mine = incoming.sender_id === identity?.userId;
+    const mineSession = session.current;
+    // Our own send from this tab: the POST answer adds it (no duplicate optimistic bubble).
+    if (mine && [...inflight.current.values()].includes(`${incoming.ciphertext}:${incoming.iv}`)) return;
+    // Jumped to old messages: load newer explicitly, like the `after` polling does.
+    if (now.hasMoreAfter) return;
+
+    const opened = await openMessage(ring, now.conversation, { ...incoming, is_mine: mine });
+    if (mineSession !== session.current) return;
+    current(mineSession, () => {
+      update((v) => ({
+        conversation: mine
+          ? { ...v.conversation, last_read_message_id: Math.max(v.conversation.last_read_message_id ?? 0, opened.id) }
+          : v.conversation,
+        messages: merge(v.messages, [opened]),
+      }));
+      remember([opened]);
+    });
+    if (!mine) await afterArrival(mineSession, now.conversation, [opened]);
+  };
+
+  const onLiveMessageDeleted = async (payload) => {
+    const incoming = payload?.message;
+    const now = viewRef.current;
+    if (!incoming || now.status !== "ready" || incoming.conversation_id !== conversationId) return;
+    // Only messages already shown change in place; older ones load deleted when scrolled to.
+    if (!now.messages.some((m) => m.id === incoming.id)) return;
+
+    const mineSession = session.current;
+    const opened = await openMessage(ring, now.conversation, {
+      ...incoming,
+      is_mine: incoming.sender_id === identity?.userId,
+    });
+    if (mineSession !== session.current) return;
+    current(mineSession, () => {
+      update((v) => ({
+        messages: merge(v.messages, [{ ...opened, text: null, files: [], unreadable: false }]),
+      }));
+      remember([opened]);
+    });
+  };
+
+  const onLiveMessagesRead = (payload) => {
+    const now = viewRef.current;
+    if (!payload || now.status !== "ready" || payload.conversation_id !== conversationId) return;
+    const read = Number(payload.last_read_message_id) || 0;
+    const own = payload.user_id === identity?.userId;
+    if (!own && payload.user_id !== now.conversation.other_user?.id) return;
+
+    const mineSession = session.current;
+    current(mineSession, () => {
+      update((v) => {
+        if (own) {
+          const last = Math.max(v.conversation.last_read_message_id ?? 0, read);
+          if (last === (v.conversation.last_read_message_id ?? 0)) return {};
+          return { conversation: { ...v.conversation, last_read_message_id: last } };
+        }
+        const last = Math.max(v.conversation.other_last_read_message_id ?? 0, read);
+        if (last === (v.conversation.other_last_read_message_id ?? 0)) return {};
+        return { conversation: { ...v.conversation, other_last_read_message_id: last } };
+      });
+    });
+  };
+
+  useEchoChannel(
+    conversationId ? `conversation.${conversationId}` : null,
+    {
+      MessageSent: onLiveMessageSent,
+      MessageDeleted: onLiveMessageDeleted,
+      MessagesRead: onLiveMessagesRead,
+    },
+    view.status === "ready" && Boolean(identity),
+  );
 
   return {
     ...view,
