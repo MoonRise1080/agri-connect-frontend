@@ -243,3 +243,35 @@
         opacity: 0.85;
     }
 }
+
+/* Themed scrollbars for the Messages page (message thread, contact list, composer, attachment
+   strip). Uses the same colour variables as the rest of the UI, so it follows light / dark mode:
+   light thumb #d1d5db → hover #9ca3af; dark thumb #3b4757 → hover #6b7685. */
+.scrollbar-themed::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.scrollbar-themed::-webkit-scrollbar-track,
+.scrollbar-themed::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+.scrollbar-themed::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-color: var(--color-gray-300);
+    background-clip: content-box;
+}
+
+.scrollbar-themed::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-gray-400);
+}
+
+/* Firefox ignores ::-webkit-scrollbar, so it gets the standard properties instead. */
+@supports not selector(::-webkit-scrollbar) {
+    .scrollbar-themed {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-gray-300) transparent;
+    }
+}

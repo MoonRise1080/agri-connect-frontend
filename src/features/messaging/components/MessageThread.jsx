@@ -82,7 +82,10 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
     if (!el) return;
     const first = messages[0] ? rowKey(messages[0]) : null;
     const lastMessage = messages[messages.length - 1];
-    const last = typing ? "typing" : lastMessage ? rowKey(lastMessage) : null;
+    // The newest message and the last row on screen are tracked apart: while the typing bubble is
+    // showing, a received message still has to scroll into view (the bubble hides a frame later).
+    const last = lastMessage ? rowKey(lastMessage) : null;
+    const tail = typing ? "typing" : last;
     const before = view.current;
 
     if (target.current && byId.has(target.current)) {
@@ -95,11 +98,14 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
       // Older ones added above: put the message that was first back where it was on screen
       const now = anchorOffset(el, messages.find((m) => rowKey(m) === before.first));
       if (now !== null) el.scrollTop += now - before.anchor;
-    } else if (before.last !== last && (before.atBottom || (!typing && lastMessage?.is_mine && !lastMessage.id))) {
+    } else if (
+      (before.last !== last && (before.atBottom || (lastMessage?.is_mine && !lastMessage.id))) ||
+      (before.tail !== tail && before.atBottom)
+    ) {
       el.scrollTop = el.scrollHeight; // a new message (or the typing bubble), and you were at the bottom (or sent it)
     }
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    view.current = { first, last, anchor: anchorOffset(el, messages[0]), atBottom: distance < AT_BOTTOM };
+    view.current = { first, last, tail, anchor: anchorOffset(el, messages[0]), atBottom: distance < AT_BOTTOM };
   }, [messages, byId, scrollToMessage, typing]);
 
   // Too few messages to scroll: load older ones until the chat is full or there are no more
@@ -142,7 +148,7 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3"
+        className="scrollbar-themed min-h-0 flex-1 overflow-y-auto overscroll-contain py-3"
         role="log"
         aria-label={t("messages.threadLabel").replace("{name}", otherName)}
         aria-busy={loadingOlder || loadingNewer}

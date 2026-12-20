@@ -37,7 +37,7 @@ export default function AttachmentPreview({ pending }) {
         </div>
       )}
       {items.length > 0 && (
-        <ul className="flex gap-2 overflow-x-auto pb-1" aria-label={t("messages.filesToSend")}>
+        <ul className="scrollbar-themed flex gap-2 overflow-x-auto pb-1" aria-label={t("messages.filesToSend")}>
           {items.map((item) => (
             <li key={item.id} className="relative shrink-0">
               {item.preview ? (

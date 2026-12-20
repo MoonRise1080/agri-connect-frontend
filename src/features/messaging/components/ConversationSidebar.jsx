@@ -98,7 +98,7 @@ export default function ConversationSidebar({ list, query, onQueryChange, filter
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="scrollbar-themed min-h-0 flex-1 overflow-y-auto">
         {searching ? (
           <SearchResults
             query={query}
