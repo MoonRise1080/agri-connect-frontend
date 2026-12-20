@@ -6,12 +6,14 @@ import ChatAvatar from "./ChatAvatar";
 
 /**
  * The top of an open chat (FE-3.5.1; plan §3.2): back to the list (phones), the other person's
- * avatar, name and "Online", and a menu: pin, mute, archive, delete chat. Block and report come in
- * phase 5. `onChange({ pinned | muted | archived })` and `onDelete()` are run by the chat pane.
+ * avatar, name and "Online" (or "typing…" right below the name while they type, FE-4.5; the
+ * animated typing bubble sits above the message box in MessageComposer), and a menu: pin, mute,
+ * archive, delete chat. Block and report come in phase 5.
+ * `onChange({ pinned | muted | archived })` and `onDelete()` are run by the chat pane.
  * Without a `conversation` yet (loading), the person is taken from `fallback` (the chat in the
  * contact list, when it's there) and there's no menu.
  */
-export default function ConversationHeader({ conversation, fallback, onChange, onDelete, busy = false }) {
+export default function ConversationHeader({ conversation, fallback, onChange, onDelete, busy = false, typing = false }) {
   const { t } = useI18n();
   const shown = conversation ?? fallback;
   const other = shown?.other_user;
@@ -35,7 +37,9 @@ export default function ConversationHeader({ conversation, fallback, onChange, o
           <ChatAvatar url={other.avatar_url} online={other.online} size="sm" onlineLabel={t("messages.online")} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-semibold text-gray-900">{other.name}</h2>
-            {other.online ? (
+            {typing ? (
+              <p className="text-xs text-green-700" aria-live="polite">{t("messages.typing")}</p>
+            ) : other.online ? (
               <p className="text-xs text-green-700">{t("messages.online")}</p>
             ) : (
               other.district && <p className="truncate text-xs text-gray-500">{other.district}</p>

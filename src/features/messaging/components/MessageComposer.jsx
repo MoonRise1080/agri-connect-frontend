@@ -34,9 +34,11 @@ function maxBoxHeight() {
  * - Reply (`replyTo`, FE-3.6.5): the quoted message above the box with ×.
  * - Edit (`editing` { message, text }): the box takes the message's text, "Editing message" with ×;
  *   no files while editing. Escape cancels a reply or an edit.
+ * - Typing (FE-4.5): `onTyping` is called on non-empty text changes (throttled inside useTyping);
+ *   the other person's typing animation is shown in the message thread (MessageThread), not here.
  * `thread` is useMessages' result (send / edit).
  */
-export default function MessageComposer({ thread, conversationId, otherName, pending, replyTo, onCancelReply, editing, onEditingChange }) {
+export default function MessageComposer({ thread, conversationId, otherName, pending, replyTo, onCancelReply, editing, onEditingChange, onTyping }) {
   const { t } = useI18n();
   const touch = useTouchScreen();
   const draft = useDraft(conversationId);
@@ -183,8 +185,11 @@ export default function MessageComposer({ thread, conversationId, otherName, pen
             value={text}
             readOnly={!editing && !draft.ready}
             onChange={(event) => {
-              setText(event.target.value);
+              const value = event.target.value;
+              setText(value);
               if (error) setError("");
+              // Typing indicator (FE-4.5): a no-op without Pusher; throttled inside useTyping.
+              if (value.trim()) onTyping?.();
             }}
             onKeyDown={onKeyDown}
             onPaste={onPaste}

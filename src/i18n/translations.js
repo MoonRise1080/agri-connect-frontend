@@ -224,6 +224,7 @@ export const translations = {
     "messages.pinned": "Pinned",
     "messages.muted": "Muted",
     "messages.online": "Online",
+    "messages.typing": "typing…",
     "messages.unreadCount": "{count} unread",
     "messages.searchChats": "Chats",
     "messages.searchMessages": "Messages",

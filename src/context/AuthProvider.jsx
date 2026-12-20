@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "./authContext";
 import { getToken, setToken, clearSession } from "@/lib/session";
+import { disconnectEcho } from "@/lib/echo";
 import { getProfile } from "@/features/profile/api";
 import { logout as logoutRequest } from "@/features/auth/api";
 import { clearMessagingData } from "@/features/messaging/crypto/store";
@@ -12,6 +13,7 @@ export default function AuthProvider({ children }) {
 
   const refreshUser = useCallback(async () => {
     if (!getToken()) {
+      disconnectEcho();
       setUser(null);
       return null;
     }
@@ -21,6 +23,7 @@ export default function AuthProvider({ children }) {
       return profile;
     } catch {
       clearSession();
+      disconnectEcho();
       setUser(null);
       clearMessagingData();
       return null;
@@ -31,6 +34,7 @@ export default function AuthProvider({ children }) {
     if (!getToken()) {
       // No login: nothing of a previous session's chat may stay in this browser (keys, decrypted
       // messages). Covers sessions ended by an expired token too (apiClient's 401 redirect).
+      disconnectEcho();
       clearMessagingData();
       return;
     }
@@ -38,6 +42,8 @@ export default function AuthProvider({ children }) {
   }, [refreshUser]);
 
   const login = useCallback((token, userData) => {
+    // Real-time (FE-4.2): never reuse a previous login's Echo/Pusher connection.
+    disconnectEcho();
     setToken(token);
     setUser(userData);
   }, []);
@@ -49,6 +55,7 @@ export default function AuthProvider({ children }) {
       // The token may already be invalid; clear the session either way
     } finally {
       clearSession();
+      disconnectEcho();
       setUser(null);
       // Chat keys and decrypted messages are deleted on logout (FE-3.2.3); the next login asks for the PIN
       await clearMessagingData();

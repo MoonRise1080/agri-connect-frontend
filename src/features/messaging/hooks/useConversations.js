@@ -6,6 +6,7 @@ import { upToDateConversation } from "../keyUpkeep";
 import { createKeyRing, openMessage } from "../messageContent";
 import { useMessagingKeys } from "../messagingKeysContext";
 import { notifyUnreadChanged } from "../unreadEvents";
+import { useEchoChannel, useEchoConnected } from "./useEcho";
 import usePolling from "./usePolling";
 
 const POLL_MS = 30_000;
@@ -111,7 +112,28 @@ export default function useConversations({ search = "", filter = "all" } = {}) {
 
   const refresh = useCallback(() => (identity ? load(Math.max(1, pages.current), { quiet: true }) : undefined), [identity, load]);
 
-  usePolling(refresh, POLL_MS, Boolean(identity) && list.status === "ready");
+  // Real-time (FE-4.4): any change to this user's inbox (new message, edit, delete, read, state,
+  // deleted chat) arrives as ConversationUpdated on private-user.{id}; quiet refresh keeps the
+  // order, previews and unread counts up to date. Polling every 30 s is only the fallback when
+  // Pusher is unreachable or not configured.
+  const live = useEchoConnected(Boolean(identity));
+  const onConversationUpdated = useCallback(() => {
+    if (listRef.current.status === "ready") refresh();
+  }, [refresh]);
+  useEchoChannel(
+    identity ? `user.${identity.userId}` : null,
+    { ConversationUpdated: onConversationUpdated },
+    Boolean(identity),
+  );
+
+  // Catch up once when the connection comes up (events may have been missed while connecting).
+  const wasLive = useRef(live);
+  useEffect(() => {
+    if (live && !wasLive.current && identity) refresh();
+    wasLive.current = live;
+  }, [live, identity, refresh]);
+
+  usePolling(refresh, POLL_MS, Boolean(identity) && list.status === "ready" && !live);
 
   const loadMore = useCallback(async () => {
     if (!listRef.current.hasMore || loadingMore || listRef.current.status !== "ready") return;

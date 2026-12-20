@@ -5,6 +5,7 @@ import { rowKey, threadRows } from "../threadLayout";
 import DeleteMessageDialog from "./DeleteMessageDialog";
 import MessageBubble from "./MessageBubble";
 import TimeSeparator from "./TimeSeparator";
+import TypingBubble from "./TypingBubble";
 
 const NEAR_EDGE = 300; // px from the top / bottom that loads the next page
 const AT_BOTTOM = 80; // px: counts as "at the newest messages"
@@ -24,9 +25,12 @@ function anchorOffset(el, message) {
  *   highlighted briefly; so is a quoted message when its quote is clicked (loaded first if needed).
  * - After a jump the newest messages may not be loaded: scrolling down loads them, and the
  *   "latest" button calls `onLatest()` to load the newest page.
+ * - `typing` (FE-4.5): while the other person is typing, `TypingBubble` sits after the last
+ *   message as a normal incoming text bubble with animated dots; it follows the view if you are
+ *   at the bottom and disappears as soon as the message arrives.
  * `thread` is useMessages' result (status "ready"). Marking read is done by useMessages.
  */
-export default function MessageThread({ thread, otherName, myId, initialTarget = null, onLatest, onReply, onEdit }) {
+export default function MessageThread({ thread, otherName, myId, initialTarget = null, onLatest, onReply, onEdit, typing = false }) {
   const { t } = useI18n();
   const { messages, conversation, hasMoreBefore, hasMoreAfter, loadingOlder, loadingNewer, loadOlder, loadNewer } = thread;
   const scroller = useRef(null);
@@ -78,7 +82,7 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
     if (!el) return;
     const first = messages[0] ? rowKey(messages[0]) : null;
     const lastMessage = messages[messages.length - 1];
-    const last = lastMessage ? rowKey(lastMessage) : null;
+    const last = typing ? "typing" : lastMessage ? rowKey(lastMessage) : null;
     const before = view.current;
 
     if (target.current && byId.has(target.current)) {
@@ -91,12 +95,12 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
       // Older ones added above: put the message that was first back where it was on screen
       const now = anchorOffset(el, messages.find((m) => rowKey(m) === before.first));
       if (now !== null) el.scrollTop += now - before.anchor;
-    } else if (before.last !== last && (before.atBottom || (lastMessage?.is_mine && !lastMessage.id))) {
-      el.scrollTop = el.scrollHeight; // a new message, and you were at the bottom (or sent it)
+    } else if (before.last !== last && (before.atBottom || (!typing && lastMessage?.is_mine && !lastMessage.id))) {
+      el.scrollTop = el.scrollHeight; // a new message (or the typing bubble), and you were at the bottom (or sent it)
     }
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     view.current = { first, last, anchor: anchorOffset(el, messages[0]), atBottom: distance < AT_BOTTOM };
-  }, [messages, byId, scrollToMessage]);
+  }, [messages, byId, scrollToMessage, typing]);
 
   // Too few messages to scroll: load older ones until the chat is full or there are no more
   useEffect(() => {
@@ -176,6 +180,8 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
             <TimeSeparator key={row.key} at={row.at} withDay={row.kind === "day"} />
           ),
         )}
+
+        {typing && <TypingBubble label={t("messages.typing")} />}
 
         {hasMoreAfter && (
           <div className="flex h-9 items-center justify-center text-gray-500" aria-hidden={!loadingNewer}>
