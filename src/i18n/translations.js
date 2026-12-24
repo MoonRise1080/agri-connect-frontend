@@ -225,6 +225,8 @@ export const translations = {
     "messages.muted": "Muted",
     "messages.online": "Online",
     "messages.typing": "typing…",
+    "messages.loadingOlder": "Loading older messages…",
+    "messages.loadingNewer": "Loading newer messages…",
     "messages.unreadCount": "{count} unread",
     "messages.searchChats": "Chats",
     "messages.searchMessages": "Messages",

@@ -47,14 +47,15 @@ export default function ConversationSidebar({ list, query, onQueryChange, filter
   const searching = query.trim().length > 0;
   const { conversations, status, hasMore, loadingMore, loadMore, refresh } = list;
 
-  // Load the next page when the end of the list scrolls into view
+  // Load the next 10 chats when the end of the list scrolls into view. Re-observe when a load
+  // finishes so a still-visible footer keeps filling the viewport (it stops at the last page).
   useEffect(() => {
     const node = sentinel.current;
     if (!node || !hasMore || searching) return undefined;
     const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && loadMore());
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, searching, loadMore]);
+  }, [hasMore, searching, loadingMore, loadMore]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -150,15 +151,21 @@ export default function ConversationSidebar({ list, query, onQueryChange, filter
               ))}
             </ul>
             {hasMore && (
-              <div ref={sentinel} className="px-3 py-3 text-center">
-                <button
-                  type="button"
-                  onClick={loadMore}
-                  disabled={loadingMore}
-                  className="text-sm font-medium text-green-700 hover:underline disabled:opacity-60"
-                >
-                  {loadingMore ? t("messages.loading") : t("messages.loadMore")}
-                </button>
+              // Scroll paging (decision SP7): the next 10 chats load when this row scrolls into view.
+              // While they load it shows a circular spinner; otherwise it stays a button fallback.
+              <div ref={sentinel} className="flex items-center justify-center px-3 py-3" aria-live="polite">
+                {loadingMore ? (
+                  <span role="status" aria-label={t("messages.loading")} className="inline-flex items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className="h-5 w-5 animate-spin rounded-full border-2 border-green-600/30 border-t-green-600"
+                    />
+                  </span>
+                ) : (
+                  <button type="button" onClick={loadMore} className="text-sm font-medium text-green-700 hover:underline">
+                    {t("messages.loadMore")}
+                  </button>
+                )}
               </div>
             )}
           </>

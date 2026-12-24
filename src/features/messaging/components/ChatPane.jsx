@@ -4,6 +4,7 @@ import { Loader2, MessageCircleOff, Paperclip } from "lucide-react";
 import { getErrorMessage } from "@/lib/apiClient";
 import { useI18n } from "@/i18n/languageContext";
 import { errorCode } from "../api";
+import { useEchoConnected } from "../hooks/useEcho";
 import useMessages from "../hooks/useMessages";
 import usePendingFiles from "../hooks/usePendingFiles";
 import useTyping from "../hooks/useTyping";
@@ -21,7 +22,8 @@ import MessageThread from "./MessageThread";
  * `jumpTo`: a message id from search (`?message=`); the page remounts this pane when it changes.
  * `fallback`: the chat from the contact list, for the header while loading.
  * `onListChanged()`: asks the contact list to refresh (after reading, new messages, pin / mute /
- * archive / delete), so it doesn't wait for its 30-second poll.
+ * archive / delete), so it doesn't wait for its 30-second poll. While Pusher is connected it is
+ * left to the `ConversationUpdated` events (FQ9-b, FE-6.2.2); offline/fallback keeps calling it.
  */
 export default function ChatPane({
   conversationId,
@@ -32,6 +34,7 @@ export default function ChatPane({
   const { t } = useI18n();
   const navigate = useNavigate();
   const { identity } = useMessagingKeys();
+  const live = useEchoConnected(Boolean(identity));
   const thread = useMessages(conversationId, { around: jumpTo });
   const { status, conversation } = thread;
   // Typing indicator (FE-4.5): Pusher client events on this chat's private channel. When the
@@ -63,8 +66,12 @@ export default function ChatPane({
   useEffect(() => {
     listChanged.current = onListChanged;
   });
+  const liveRef = useRef(live);
   useEffect(() => {
-    if (status === "ready") listChanged.current?.();
+    liveRef.current = live;
+  }, [live]);
+  useEffect(() => {
+    if (status === "ready" && !liveRef.current) listChanged.current?.();
   }, [status, lastRead, newest]);
 
   const change = async (changes) => {
@@ -73,7 +80,7 @@ export default function ChatPane({
     setNotice("");
     try {
       await thread.setState(changes);
-      onListChanged?.();
+      if (!liveRef.current) onListChanged?.();
     } catch (error) {
       setNotice(
         errorCode(error) === "PIN_LIMIT"
@@ -88,7 +95,7 @@ export default function ChatPane({
 
   const deleteChat = async () => {
     await thread.deleteChat();
-    onListChanged?.();
+    if (!liveRef.current) onListChanged?.();
     navigate("/messages", { replace: true });
   };
 

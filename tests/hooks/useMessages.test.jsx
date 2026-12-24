@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   editMessage: vi.fn(),
   deleteMessage: vi.fn(),
   deleteConversation: vi.fn(),
+  upToDateConversation: vi.fn(),
   polling: { task: null, enabled: false, intervalMs: null },
 }));
 
@@ -40,7 +41,7 @@ vi.mock("@/features/messaging/crypto/store", () => ({
 }));
 vi.mock("@/features/messaging/keyUpkeep", () => ({
   answerKeyChange: vi.fn(async () => null),
-  upToDateConversation: vi.fn(async (_identity, conversation) => conversation),
+  upToDateConversation: mocks.upToDateConversation,
 }));
 vi.mock("@/features/messaging/messageContent", () => {
   const shape = (message) => ({
@@ -149,12 +150,15 @@ describe("FE-4.3 useMessages live events and fallback polling", () => {
     mocks.getMessageChanges.mockReset();
     mocks.markRead.mockReset();
     mocks.sendMessage.mockReset();
+    mocks.upToDateConversation.mockReset();
 
     mocks.useMessagingKeys.mockReturnValue({ identity: { userId: 1, version: 1 } });
     mocks.getConversation.mockResolvedValue(conversation());
+    mocks.upToDateConversation.mockImplementation(async (_identity, current) => current);
     mocks.getMessages.mockResolvedValue({
       data: initialMessages(),
       meta: { has_more_before: false, has_more_after: false },
+      conversation: conversation(),
     });
     mocks.getMessageChanges.mockResolvedValue({ data: [], server_time: "2026-12-20T10:00:05Z" });
     mocks.markRead.mockResolvedValue({ last_read_message_id: 11, unread_count: 0 });
@@ -168,6 +172,51 @@ describe("FE-4.3 useMessages live events and fallback polling", () => {
     disconnectEcho();
     resetPusher();
     vi.unstubAllEnvs();
+  });
+
+  it("opens the chat with one request: takes the conversation from the messages response (FE-6.1)", async () => {
+    const { result } = await renderReady();
+    expect(mocks.getMessages).toHaveBeenCalledTimes(1);
+    expect(mocks.getMessages).toHaveBeenCalledWith(7, { limit: 30 });
+    expect(mocks.getConversation).not.toHaveBeenCalled(); // no separate GET /conversations/7
+    expect(mocks.upToDateConversation).toHaveBeenCalledWith({ userId: 1, version: 1 }, conversation());
+    expect(result.current.status).toBe("ready");
+    expect(result.current.conversation).toEqual(conversation());
+    expect(result.current.messages.map((m) => m.id)).toEqual([9, 10]);
+  });
+
+  it("also opens a jump to an old message with one request (around) (FE-6.1)", async () => {
+    const view = renderHook(() => useMessages(7, { around: 5 }));
+    await waitFor(() => expect(view.result.current.status).toBe("ready"));
+    expect(mocks.getMessages).toHaveBeenCalledTimes(1);
+    expect(mocks.getMessages).toHaveBeenCalledWith(7, { around: 5, limit: 30 });
+    expect(mocks.getConversation).not.toHaveBeenCalled();
+    expect(view.result.current.conversation.id).toBe(7);
+    expect(view.result.current.messages.map((m) => m.id)).toEqual([9, 10]);
+  });
+
+  it("renews an outdated chat key after the messages response and uses the renewed conversation (FE-6.1)", async () => {
+    const renewed = conversation({ key_version: 2, keys: [{ version: 2, wrapped_key: "new", user_key_version: 2 }] });
+    let folded;
+    mocks.upToDateConversation.mockImplementation(async (_identity, current) => {
+      folded = current;
+      return renewed;
+    });
+
+    const { result } = await renderReady();
+    expect(folded).toEqual(conversation()); // the folded conversation arrived with the messages page
+    expect(mocks.upToDateConversation).toHaveBeenCalledTimes(1);
+    expect(mocks.getConversation).not.toHaveBeenCalled();
+    expect(result.current.status).toBe("ready");
+    expect(result.current.conversation.key_version).toBe(2);
+    expect(result.current.conversation.keys).toEqual(renewed.keys);
+  });
+
+  it("keeps the not-found status when the single messages request answers 404 (FE-6.1)", async () => {
+    mocks.getMessages.mockRejectedValue({ response: { status: 404 } });
+    const view = renderHook(() => useMessages(7));
+    await waitFor(() => expect(view.result.current.status).toBe("not-found"));
+    expect(mocks.getConversation).not.toHaveBeenCalled();
   });
 
   it("polls the thread every 4 s as the fallback when Pusher is not connected", async () => {
@@ -330,41 +379,82 @@ describe("FE-4.3 useMessages live events and fallback polling", () => {
     expect(result.current.conversation.last_read_message_id).toBe(11);
   });
 
-  it("skips `after` polling while connected, resumes it when Pusher goes down, and catches up on reconnect", async () => {
-    await renderReady();
+  it("while connected polls only the conversation every 60 s, refreshes edits on message_edited, and resumes full 4 s polling on disconnect (FQ9-c)", async () => {
+    const { result } = await renderReady();
     const pusher = instances[0];
+    expect(mocks.polling.intervalMs).toBe(4000);
 
-    // Not connected: the normal tick fetches new messages with `after`.
+    // Not connected: the normal tick fetches new messages with `after` and changes.
     await act(async () => {
       await mocks.polling.task();
     });
     expect(mocks.getMessages).toHaveBeenLastCalledWith(7, { after: 10, limit: 100 });
+    expect(mocks.getMessageChanges).toHaveBeenCalled();
 
-    // Connecting catches up once: it fetches `after` and the conversation (plus changes).
+    // Connecting catches up once (after + changes + conversation) and slows the conversation poll
+    // to once a minute.
+    mocks.getMessages.mockClear();
+    mocks.getMessageChanges.mockClear();
+    mocks.getConversation.mockClear();
     act(() => pusher.setState("connected"));
     await flush();
+    expect(mocks.polling.intervalMs).toBe(60000);
     expect(mocks.getMessages).toHaveBeenCalledWith(7, { after: 10, limit: 100 });
+    expect(mocks.getMessageChanges).toHaveBeenCalled();
+    expect(mocks.getConversation).toHaveBeenCalled();
 
-    // While connected a tick still checks edits/system lines/online (changes + conversation)
-    // but does not poll `after`: live events deliver new messages.
+    // While connected a tick refreshes only the conversation: no `changes` and no `after`.
+    mocks.getMessages.mockClear();
+    mocks.getMessageChanges.mockClear();
+    mocks.getConversation.mockClear();
+    await act(async () => {
+      await mocks.polling.task();
+    });
+    expect(mocks.getConversation).toHaveBeenCalledTimes(1);
+    expect(mocks.getMessages).not.toHaveBeenCalled();
+    expect(mocks.getMessageChanges).not.toHaveBeenCalled();
+
+    // A ConversationUpdated `message_edited` for this chat runs one `changes` request; another
+    // chat's event is ignored.
+    mocks.getMessageChanges.mockResolvedValueOnce({
+      data: [message(10, 2, "edited-10", { edited: true, edited_at: "2026-12-20T10:02:00Z" })],
+      server_time: "2026-12-20T10:02:05Z",
+    });
+    act(() => {
+      pusher.emit("private-user.1", "ConversationUpdated", {
+        conversation_id: 99,
+        reason: "message_edited",
+        unread_count: 0,
+      });
+    });
+    await flush();
+    expect(mocks.getMessageChanges).not.toHaveBeenCalled();
+    act(() => {
+      pusher.emit("private-user.1", "ConversationUpdated", {
+        conversation_id: 7,
+        reason: "message_edited",
+        unread_count: 0,
+      });
+    });
+    await waitFor(() => expect(mocks.getMessageChanges).toHaveBeenCalledTimes(1));
+    expect(mocks.getMessageChanges).toHaveBeenCalledWith(7, expect.any(String));
+    await waitFor(() => {
+      const edited = result.current.messages.find((m) => m.id === 10);
+      expect(edited.edited).toBe(true);
+      expect(edited.text).toBe("text:edited-10");
+    });
+
+    // Pusher unreachable: the full 4 s polling (after + changes) resumes automatically.
+    act(() => pusher.setState("unavailable"));
+    await flush();
+    expect(mocks.polling.intervalMs).toBe(4000);
     mocks.getMessages.mockClear();
     mocks.getMessageChanges.mockClear();
     await act(async () => {
       await mocks.polling.task();
-      await mocks.polling.task();
-      await mocks.polling.task(); // every third tick also refreshes the conversation
-    });
-    expect(mocks.getMessageChanges).toHaveBeenCalled();
-    expect(mocks.getMessages).not.toHaveBeenCalled();
-    expect(mocks.getConversation.mock.calls.length).toBeGreaterThan(1);
-
-    // Pusher unreachable: the after polling resumes automatically.
-    act(() => pusher.setState("unavailable"));
-    await flush();
-    await act(async () => {
-      await mocks.polling.task();
     });
     expect(mocks.getMessages).toHaveBeenCalledWith(7, { after: 10, limit: 100 });
+    expect(mocks.getMessageChanges).toHaveBeenCalled();
   });
 
   it("does not poll `after` or receive events when Pusher is not configured (polling fallback only)", async () => {
@@ -378,5 +468,33 @@ describe("FE-4.3 useMessages live events and fallback polling", () => {
       await mocks.polling.task();
     });
     expect(mocks.getMessages).toHaveBeenLastCalledWith(7, { after: 10, limit: 100 });
+  });
+
+  it("loads older messages 10 at a time with `before` and keeps them oldest first", async () => {
+    const calls = [];
+    mocks.getMessages.mockImplementation(async (_id, options = {}) => {
+      calls.push(options);
+      if (options.before) {
+        return {
+          data: [message(options.before - 1, 2, "older"), message(options.before - 2, 2, "older")],
+          meta: { has_more_before: true, has_more_after: false },
+          conversation: conversation(),
+        };
+      }
+      return { data: initialMessages(), meta: { has_more_before: true, has_more_after: false }, conversation: conversation() };
+    });
+
+    const { result } = await renderReady();
+    expect(calls[0]).toEqual({ limit: 30 }); // the first page stays 30 messages
+    expect(result.current.messages.map((m) => m.id)).toEqual([9, 10]);
+    expect(result.current.hasMoreBefore).toBe(true);
+
+    await act(async () => {
+      await result.current.loadOlder();
+    });
+    expect(calls).toContainEqual({ before: 9, limit: 10 }); // scroll up: 10 older messages
+    expect(result.current.messages.map((m) => m.id)).toEqual([7, 8, 9, 10]);
+    expect(result.current.hasMoreBefore).toBe(true);
+    expect(result.current.loadingOlder).toBe(false);
   });
 });

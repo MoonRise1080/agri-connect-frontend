@@ -22,7 +22,9 @@ export const DELETE_FOR_EVERYONE_MINUTES = 60;
 export const MAX_PINNED_CHATS = 3;
 export const ONLINE_WINDOW_MINUTES = 2;
 export const MESSAGES_PAGE_SIZE = 30;
+export const MESSAGES_MORE_SIZE = 10; // older messages loaded per scroll up (decision SP7)
 export const INBOX_PAGE_SIZE = 20;
+export const INBOX_MORE_SIZE = 10; // chats loaded per scroll down (decision SP7)
 
 // Attachments (Q6, R2, R3): checked in the browser before encrypting
 export const MAX_ATTACHMENTS = 5;
