@@ -13,6 +13,10 @@ import PhoneNumberPanel from "./PhoneNumberPanel";
 const BUTTON = {
   page: "flex w-full items-center justify-center gap-2 rounded-md bg-green-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60",
   card: "flex w-full items-center justify-center gap-2 rounded-md bg-ink px-4 py-2.5 font-medium text-white transition-colors hover:bg-ink-hover disabled:opacity-60",
+  // Produce market cards (FE-7.3, plan §3.7 / UI1): owner change — the solid "Join AgriConnect"
+  // green (green-600, hover brand-700) with bold white text.
+  marketCard:
+    "flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 disabled:opacity-60",
 };
 
 const CHAT_ERRORS = {
@@ -23,7 +27,8 @@ const CHAT_ERRORS = {
 /**
  * "Contact seller" (FE-3.1; plan §3.1). `listingType`: "produce" | "equipment"; `listing` from the
  * API (`id`, `seller`, `is_owner`, `contact { can_chat, phone_available }`). Hidden on your own
- * listings. `variant`: "page" (details pages) or "card" (market cards); `label` replaces the text
+ * listings. `variant`: "page" (details pages), "card" (equipment market cards) or "marketCard"
+ * (produce market cards, FE-7.3); `label` replaces the text
  * (default "Contact farmer" for produce, "Contact seller" for equipment).
  *
  * Guests get the login dialog over the page; an incomplete profile goes to the completion page

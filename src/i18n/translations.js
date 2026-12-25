@@ -21,6 +21,9 @@ export const translations = {
     "nav.language": "Language",
     "nav.messages": "Messages",
     "nav.messagesUnread": "Messages ({count} unread)",
+    "nav.menu": "Menu",
+    "nav.openMenu": "Open menu",
+    "nav.closeMenu": "Close menu",
 
     // Password reset (FE-1.4)
     "auth.email": "Email",
@@ -164,6 +167,22 @@ export const translations = {
     "produce.harvested": "Harvested",
     "produce.location": "Location",
     "produce.listed": "Listed",
+
+    // Produce market page and card (FE-7.3, Phase 7; English only for now). {count}, {unit}
+    // and {date} are filled in by the code with .replace(...).
+    "produce.marketTitle": "Fresh Produce Market",
+    "produce.marketSubtitle": "Connect directly with farmers for the freshest produce",
+    "produce.searchPlaceholder": "Search produce…",
+    "produce.searchLabel": "Search produce",
+    "produce.searchSubmit": "Search",
+    "produce.categoryFilter": "Filter by category",
+    "produce.all": "All",
+    "produce.viewLabel": "View",
+    "produce.gridView": "Grid view",
+    "produce.listView": "List view",
+    "produce.availability": "{count} {unit} available",
+    "produce.harvestedOn": "Harvested {date}",
+    "produce.noImage": "No photo",
 
     // Equipment details page (FE-2.3)
     "equipment.back": "Back to equipment",
@@ -442,5 +461,9 @@ export const translations = {
     "nav.language": "ভাষা",
     "nav.messages": "বার্তা",
     "nav.messagesUnread": "বার্তা ({count}টি অপঠিত)",
+    // Bangla wording added in FE-7.7; flagged for native review
+    "nav.menu": "মেনু",
+    "nav.openMenu": "মেনু খুলুন",
+    "nav.closeMenu": "মেনু বন্ধ করুন",
   },
 };

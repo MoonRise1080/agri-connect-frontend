@@ -22,8 +22,8 @@ export default function UnreadBadge() {
       aria-label={label}
       title={label}
       aria-current={active ? "page" : undefined}
-      className={`relative rounded-full p-2 hover:bg-gray-100 hover:text-green-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
-        active ? "text-green-600" : "text-gray-600"
+      className={`relative inline-flex h-9 w-9 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/60 ${
+        active ? "bg-green-50 text-green-700" : "text-gray-600 hover:bg-green-50 hover:text-green-700"
       }`}
     >
       <MessageCircle className="h-5 w-5" aria-hidden="true" />
