@@ -189,7 +189,8 @@ export default function MessageBubble({
         {failed && (
           <p role="alert" className="mt-1 flex items-center gap-2 text-xs text-red-700">
             <CircleAlert className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("messages.notSent")}
+            {/* USER_UNAVAILABLE (FE-5.4): blocked either way or suspended — one generic text, never "blocked" */}
+            {t(message.failure === "USER_UNAVAILABLE" ? "messages.userUnavailable" : "messages.notSent")}
             <button type="button" onClick={() => onRetry(message.localId)} className="font-semibold underline">
               {t("messages.retrySend")}
             </button>

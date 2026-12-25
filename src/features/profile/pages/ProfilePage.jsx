@@ -10,6 +10,7 @@ import { formatMonthYear } from "@/lib/format";
 import ProfileForm from "../components/ProfileForm";
 import ProfileCompletionBanner from "../components/ProfileCompletionBanner";
 import ChatPromptBanner from "@/features/messaging/components/ChatPromptBanner";
+import BlockedUsersSection from "@/features/moderation/components/BlockedUsersSection";
 
 /** One read-only row: label and value, or "Not added" (amber when the field is required). */
 function DetailRow({ label, value, required = false }) {
@@ -46,6 +47,7 @@ function formatPhone(phone) {
 /**
  * /profile (FE-1.3.1): the user's details, and the profile edit menu (ProfileForm,
  * avatar included). The API never returns the full NID, only `nid_masked`.
+ * Below the details, in view mode only, the "Blocked users" card (FE-5.5: GET /api/blocks).
  */
 export default function ProfilePage() {
   const { user, isProfileComplete } = useAuth();
@@ -142,6 +144,12 @@ export default function ProfilePage() {
             </>
           )}
         </div>
+
+        {!editing && (
+          <div className="mt-6">
+            <BlockedUsersSection />
+          </div>
+        )}
       </main>
       <Footer />
     </div>

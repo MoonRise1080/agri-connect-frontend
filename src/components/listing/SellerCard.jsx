@@ -6,9 +6,10 @@ import { formatMonthYear } from "@/lib/format";
 /**
  * The listing's seller (FE-2.1.2), from the API's public `seller`
  * (`name`, `avatar_url`, `district`, `member_since`). `title` defaults to "Seller"
- * (pass e.g. "Farmer"). `children` is the slot for the contact button or owner actions.
+ * (pass e.g. "Farmer"). `children` is the slot for the contact button or owner actions;
+ * `action` is a small right-aligned control under the seller (the Block / Unblock user button, FE-5.5).
  */
-export default function SellerCard({ seller, title, children }) {
+export default function SellerCard({ seller, title, children, action }) {
   const { t, lang } = useI18n();
   if (!seller) return null;
 
@@ -44,6 +45,7 @@ export default function SellerCard({ seller, title, children }) {
       </div>
 
       {children && <div className="mt-4">{children}</div>}
+      {action && <div className="mt-3 flex justify-end">{action}</div>}
     </section>
   );
 }

@@ -39,6 +39,18 @@ apiClient.interceptors.response.use(
         window.location.assign(`/profile/complete?redirect=${encodeURIComponent(here)}`);
       }
     }
+    // A suspended account (FE-5.6, decision MOD4) is logged out on any request: drop the
+    // token and go to the login page, which shows the suspended notice. With no token there,
+    // AuthProvider also disconnects Echo and wipes the chat keys/messages on startup.
+    if (error.response?.status === 403 && error.response.data?.code === "ACCOUNT_SUSPENDED") {
+      if (getToken()) {
+        clearSession();
+        const onNotice =
+          window.location.pathname === "/login" &&
+          new URLSearchParams(window.location.search).get("suspended") === "1";
+        if (!onNotice) window.location.assign("/login?suspended=1");
+      }
+    }
     return Promise.reject(error);
   }
 );

@@ -12,6 +12,7 @@ import {
   sendMessage,
   setConversationState,
 } from "../api";
+import { blockUser, unblockUser } from "@/features/moderation/api";
 import { encryptContent } from "../crypto/cipher";
 import { deleteConversationRecords, deleteMessageRecords, saveMessageRecords } from "../crypto/store";
 import { answerKeyChange, upToDateConversation } from "../keyUpkeep";
@@ -65,7 +66,7 @@ let localCounter = 0;
  *     loadOlder(), loadNewer(), jumpTo(messageId) → Promise<boolean>,
  *     send({ text, files, replyTo, listing }), retry(localId), discard(localId),
  *     edit(messageId, text), remove(messageId, "me" | "everyone"),
- *     setState({ pinned?, muted?, archived? }), deleteChat(), reload() }
+ *     setState({ pinned?, muted?, archived? }), block(), unblock(), deleteChat(), reload() }
  * send(): `files` are File objects (or { file, width, height }), `replyTo` a message id, `listing`
  * { type: "produce" | "equipment", id } for a listing card; it returns the message's localId.
  * send() checks the text (≤ 5,000 characters) and file count first and throws { code: "TOO_LONG" |
@@ -535,6 +536,46 @@ export default function useMessages(conversationId, options = {}) {
     [current, update],
   );
 
+  /**
+   * Block or unblock the other person (FE-5.4; BL1, setup in features/moderation/api.js). Calls the
+   * moderation API, then refreshes the conversation from the server so `other_user.blocked_by_me`
+   * is its answer (if that refresh fails, the block API's boolean is used). The loaded history
+   * stays as it is. Rejects with the API error when block/unblock itself fails.
+   */
+  const setBlocked = useCallback(
+    async (blocked) => {
+      const mine = session.current;
+      const currentConversation = viewRef.current.conversation;
+      const otherId = currentConversation?.other_user?.id;
+      if (!otherId) return null;
+      const answered = blocked ? await blockUser(otherId) : await unblockUser(otherId);
+      let fresh = null;
+      try {
+        fresh = await fetchConversation(currentConversation.id);
+      } catch {
+        fresh = null; // blocked/unblocked anyway; show the API's answer and let a later refresh catch up
+      }
+      current(mine, () => {
+        update((v) => ({
+          conversation: fresh
+            ? {
+                ...v.conversation,
+                ...fresh,
+                last_read_message_id: Math.max(fresh.last_read_message_id ?? 0, v.conversation.last_read_message_id ?? 0),
+              }
+            : {
+                ...v.conversation,
+                other_user: { ...v.conversation.other_user, blocked_by_me: Boolean(answered) },
+              },
+        }));
+      });
+      return answered;
+    },
+    [fetchConversation, current, update],
+  );
+  const block = useCallback(() => setBlocked(true), [setBlocked]);
+  const unblock = useCallback(() => setBlocked(false), [setBlocked]);
+
   /** Deletes the chat for me (E4); status becomes "deleted". */
   const deleteChat = useCallback(async () => {
     const mine = session.current;
@@ -655,6 +696,8 @@ export default function useMessages(conversationId, options = {}) {
     edit,
     remove,
     setState,
+    block,
+    unblock,
     deleteChat,
     reload: load,
   };

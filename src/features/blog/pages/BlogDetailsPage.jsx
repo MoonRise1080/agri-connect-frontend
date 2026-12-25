@@ -3,6 +3,9 @@ import { useParams, useNavigate } from "react-router-dom";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import BlogFormDialog from "../components/BlogFormDialog";
+import BlockUserButton from "@/features/moderation/components/BlockUserButton";
+import ReportButton from "@/features/moderation/components/ReportButton";
+import useBlockUser from "@/features/moderation/hooks/useBlockUser";
 import { useAuth } from "@/context/authContext";
 import { getErrorMessage } from "@/lib/apiClient";
 import { articlePhotoProps } from "@/lib/listingPhotos";
@@ -17,6 +20,11 @@ const BlogDetails = () => {
 
   const { user } = useAuth();
   const userId = user?.id;
+
+  // Blocking the author (FE-5.5): only a logged-in visitor who isn't the author; status from
+  // GET /api/users/{id}/block (the control is hidden from guests and from the author).
+  const canBlockAuthor = Boolean(userId) && blog?.user_id != null && blog.user_id !== userId;
+  const authorBlock = useBlockUser(blog?.user_id, { enabled: canBlockAuthor });
 
   useEffect(() => {
     fetchBlogDetails();
@@ -157,6 +165,8 @@ const BlogDetails = () => {
     );
   }
 
+  const isOwner = userId != null && blog.user_id === userId;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-green-50">
       <Navbar />
@@ -257,8 +267,27 @@ const BlogDetails = () => {
               </div>
             </div>
 
+            {/* Report (FE-5.3) + block the author (FE-5.5): everyone except the author; guests get the login dialog for reports */}
+            {!isOwner && (
+              <div
+                className={`flex flex-wrap items-center gap-3 border-t border-gray-200 pt-6 ${
+                  canBlockAuthor ? "justify-between" : "justify-end"
+                }`}
+              >
+                {canBlockAuthor && (
+                  <BlockUserButton
+                    name={blog.blogger_name}
+                    blocked={authorBlock.blockedByMe}
+                    onBlock={authorBlock.block}
+                    onUnblock={authorBlock.unblock}
+                  />
+                )}
+                <ReportButton reportableType="blog" reportableId={blog.id} />
+              </div>
+            )}
+
             {/* Action Buttons (Only for blog owner) */}
-            {userId != null && blog.user_id === userId && (
+            {isOwner && (
               <div className="flex gap-3 pt-6 border-t border-gray-200">
                 <button
                   onClick={() => handleEdit(blog)}

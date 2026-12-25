@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Loader2, MessageCircleOff, Paperclip } from "lucide-react";
+import { Ban, Loader2, MessageCircleOff, Paperclip } from "lucide-react";
 import { getErrorMessage } from "@/lib/apiClient";
 import { useI18n } from "@/i18n/languageContext";
 import { errorCode } from "../api";
@@ -9,6 +9,7 @@ import useMessages from "../hooks/useMessages";
 import usePendingFiles from "../hooks/usePendingFiles";
 import useTyping from "../hooks/useTyping";
 import { useMessagingKeys } from "../messagingKeysContext";
+import BlockUserDialog from "@/features/moderation/components/BlockUserDialog";
 import AttachmentsProvider from "./AttachmentsProvider";
 import ConversationHeader from "./ConversationHeader";
 import DeleteChatDialog from "./DeleteChatDialog";
@@ -20,10 +21,16 @@ import MessageThread from "./MessageThread";
  * dropped anywhere on it; attachments are opened through AttachmentsProvider (released on close).
  * Loads the chat itself (useMessages), so it works for chats that aren't in the list shown.
  * `jumpTo`: a message id from search (`?message=`); the page remounts this pane when it changes.
+ * Blocking (FE-5.4; BL1): the header menu blocks (after a confirmation) or unblocks; both refresh
+ * the chat and the contact list. While I have blocked the other person (`other_user.blocked_by_me`)
+ * a "You blocked this user" banner with an Unblock button replaces the composer and the history
+ * stays readable. If they blocked me, the server's refusal shows as the generic message error in
+ * the failed bubble (never "blocked").
  * `fallback`: the chat from the contact list, for the header while loading.
  * `onListChanged()`: asks the contact list to refresh (after reading, new messages, pin / mute /
  * archive / delete), so it doesn't wait for its 30-second poll. While Pusher is connected it is
  * left to the `ConversationUpdated` events (FQ9-b, FE-6.2.2); offline/fallback keeps calling it.
+ * Blocking has no Pusher event, so the list is refreshed right away.
  */
 export default function ChatPane({
   conversationId,
@@ -37,14 +44,16 @@ export default function ChatPane({
   const live = useEchoConnected(Boolean(identity));
   const thread = useMessages(conversationId, { around: jumpTo });
   const { status, conversation } = thread;
+  const blockedByMe = Boolean(conversation?.other_user?.blocked_by_me);
   // Typing indicator (FE-4.5): Pusher client events on this chat's private channel. When the
   // other person's newest message arrives, the bubble gives way to the message at once.
   const lastOtherMessageId = thread.messages.reduce(
     (max, m) => (m.id && m.sender_id != null && m.sender_id !== identity?.userId ? Math.max(max, m.id) : max),
     0,
   );
-  const typing = useTyping(conversationId, identity?.userId, status === "ready", lastOtherMessageId);
+  const typing = useTyping(conversationId, identity?.userId, status === "ready" && !blockedByMe, lastOtherMessageId);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [replyTo, setReplyTo] = useState(null);
@@ -99,6 +108,29 @@ export default function ChatPane({
     navigate("/messages", { replace: true });
   };
 
+  // Blocking asks first (BlockUserDialog shows the error and stays open if this fails)
+  const handleBlock = async () => {
+    await thread.block();
+    setReplyTo(null);
+    setEditing(null);
+    onListChanged?.(); // blocking has no Pusher event, so refresh the inbox copy right away
+  };
+
+  const handleUnblock = async () => {
+    setBusy(true);
+    clearTimeout(noticeTimer.current);
+    setNotice("");
+    try {
+      await thread.unblock();
+      onListChanged?.();
+    } catch (error) {
+      setNotice(getErrorMessage(error, t("messages.actionFailed")));
+      noticeTimer.current = setTimeout(() => setNotice(""), 5000);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // Back to the newest messages after a jump: without `?message=` the page opens the chat fresh
   const showLatest = () => {
     if (jumpTo) navigate(`/messages/${conversationId}`, { replace: true });
@@ -114,8 +146,8 @@ export default function ChatPane({
     setEditing({ message, text: message.text ?? "" });
   };
 
-  // Dropping files on the chat adds them to the next message (not while editing)
-  const canDrop = status === "ready" && !editing;
+  // Dropping files on the chat adds them to the next message (not while editing or blocked)
+  const canDrop = status === "ready" && !editing && !blockedByMe;
   const hasFiles = (event) =>
     [...(event.dataTransfer?.types ?? [])].includes("Files");
   const dropHandlers = canDrop
@@ -152,17 +184,34 @@ export default function ChatPane({
           onEdit={startEdit}
           typing={typing.typing}
         />
-        <MessageComposer
-          thread={thread}
-          conversationId={conversationId}
-          otherName={otherName}
-          pending={pending}
-          replyTo={replyTo}
-          onCancelReply={() => setReplyTo(null)}
-          editing={editing}
-          onEditingChange={setEditing}
-          onTyping={typing.notifyTyping}
-        />
+        {blockedByMe ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-4 py-3">
+            <p className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <Ban className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+              {t("messages.blockedBanner")}
+            </p>
+            <button
+              type="button"
+              onClick={handleUnblock}
+              disabled={busy}
+              className="rounded-md bg-green-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
+            >
+              {t("messages.unblock")}
+            </button>
+          </div>
+        ) : (
+          <MessageComposer
+            thread={thread}
+            conversationId={conversationId}
+            otherName={otherName}
+            pending={pending}
+            replyTo={replyTo}
+            onCancelReply={() => setReplyTo(null)}
+            editing={editing}
+            onEditingChange={setEditing}
+            onTyping={typing.notifyTyping}
+          />
+        )}
       </>
     );
   } else if (status === "error") {
@@ -214,6 +263,8 @@ export default function ChatPane({
           fallback={status === "not-found" ? null : fallback}
           onChange={change}
           onDelete={() => setDeleteOpen(true)}
+          onBlock={() => setBlockOpen(true)}
+          onUnblock={handleUnblock}
           busy={busy}
           typing={typing.typing}
         />
@@ -231,6 +282,12 @@ export default function ChatPane({
           otherName={otherName}
           onDelete={deleteChat}
           onClose={() => setDeleteOpen(false)}
+        />
+        <BlockUserDialog
+          open={blockOpen}
+          otherName={otherName}
+          onBlock={handleBlock}
+          onClose={() => setBlockOpen(false)}
         />
         {dragging && (
           <div className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-green-600 bg-surface/90 text-green-700">
