@@ -3,18 +3,25 @@
 /*
  * Dark mode: ThemeProvider (and the script in index.html) puts `dark` on <html>.
  * `dark:` classes work for one-off fixes, but most of the site needs none:
- * the `.dark` block below swaps Tailwind's colour variables, so classes such as
- * bg-gray-50 or text-gray-700 change automatically. Palettes: docs/frontend_plan.md §7.
+ * the `.dark` block below swaps Tailwind's colour, shadow variables, so classes such as
+ * bg-gray-50 or text-gray-700 change automatically. Palettes: docs/notes/theme.md (§7);
+ * produce market + Navbar refresh: docs/frontend_plan.md §3.7 (Phase 7, FE-7.1).
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ───────────── Colour tokens (light values) ───────────── */
+/* ───────────── Theme tokens (light values): colours, fonts, card shadows ───────────── */
 @theme {
     /* Surfaces. Use bg-surface instead of bg-white for cards, navbar, dialogs,
        so they turn dark. Keep bg-white / text-white only for things that must
        stay white in both modes (text on green buttons, dots over photos). */
     --color-page: #ffffff;
     --color-surface: #ffffff;
+    /* Tinted canvas for the produce market (FE-7.1, decision UI1): pale eucalyptus
+       behind white cards. Deepened in the owner visual check (FE-7.9.4): #d5e6db vs
+       the white cards is ~1.30:1, where the old #f2f6ef was ~1.09:1 and everything
+       looked blended together. Only the produce page uses bg-canvas; dark mode maps
+       it to --color-page below (UI5). */
+    --color-canvas: #d5e6db;
 
     /* "Ink" buttons: near-black with white text (List produce, card buttons) */
     --color-ink: #111827;
@@ -41,9 +48,25 @@
     --color-sky-100: #e0f2fe;
     --color-sky-500: #0ea5e9;
     --color-sky-700: #0369a1;
+
+    /* Fonts (FE-7.1, decision UI1; loaded in index.html from Google Fonts).
+       font-display = Bricolage Grotesque (H1, card title, price, Navbar wordmark);
+       font-prose = Instrument Sans (prose, meta, chips, inputs, Navbar rows),
+       with Hind Siliguri covering Bangla. Applied only to the produce market and
+       the Navbar; every other page keeps Tailwind's default sans. */
+    --font-display: "Bricolage Grotesque", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-prose: "Instrument Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+
+    /* Card elevation (FE-7.1, decision UI1): green-tinted shadows for cards on
+       the produce canvas; .dark below swaps them for neutral black (UI5).
+       Strengthened in the owner visual check (FE-7.9.4): three layers — tight
+       contact, mid falloff and wide green-tinted ambient — so cards and the
+       Navbar menus visibly lift off the canvas. */
+    --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 12px -4px rgb(16 24 40 / 0.08), 0 16px 32px -12px rgb(22 101 52 / 0.22);
+    --shadow-card-hover: 0 2px 4px rgb(16 24 40 / 0.08), 0 10px 20px -6px rgb(16 24 40 / 0.1), 0 24px 44px -14px rgb(22 101 52 / 0.28);
 }
 
-/* ───────────── Dark values ───────────── */
+/* ───────────── Dark values (overrides of the tokens above) ───────────── */
 .dark {
     --color-page: #0b1220;
     --color-surface: #131c2b;
@@ -112,6 +135,30 @@
     --color-leaf-700: #bef264;
     --color-sky-100: #0b2a3d;
     --color-sky-700: #7dd3fc;
+
+    /* Phase 7 (FE-7.1, decision UI5): the only additions for the produce market
+       and Navbar. Canvas follows the dark page; card shadows are neutral black.
+       Every palette value above stays unchanged. */
+    --color-canvas: var(--color-page);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px -16px rgb(0 0 0 / 0.55);
+    --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.4), 0 18px 36px -16px rgb(0 0 0 / 0.6);
+}
+
+/* Card shadow utilities in dark mode (FE-7.1, decision UI5). Tailwind 4.1
+   inlines the light --shadow-* values into shadow-card / shadow-card-hover at
+   build time, so the .dark token overrides above are not read by those
+   utilities. Point their --tw-shadow back at the tokens here; Tailwind's own
+   utility rules still provide box-shadow. Unlayered, so these win over the
+   generated utilities for the usages this phase needs (shadow-card,
+   shadow-card-hover and hover:shadow-card-hover); another variant added later
+   needs one more selector in the same form. */
+.dark .shadow-card {
+    --tw-shadow: var(--shadow-card);
+}
+
+.dark .shadow-card-hover,
+.dark .hover\:shadow-card-hover:hover {
+    --tw-shadow: var(--shadow-card-hover);
 }
 
 @layer base {

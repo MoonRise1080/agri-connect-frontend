@@ -77,3 +77,32 @@ export function formatChatDay(value, lang = "en", now = new Date()) {
     ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" }),
   });
 }
+
+const takaFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+/**
+ * A taka price without trailing zeros (FE-7.2): "100.00" -> "100", "12.50" -> "12.5",
+ * "12500" -> "12,500", at most two decimals. Non-numeric values pass through as a string;
+ * null / undefined / "" -> "".
+ */
+export function formatTaka(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? takaFormat.format(value) : String(value);
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    const number = Number(value);
+    return Number.isFinite(number) ? takaFormat.format(number) : value;
+  }
+  return value === null || value === undefined ? "" : String(value);
+}
+
+/**
+ * A short calendar date (FE-7.2): "3 Nov 2026" (en-GB, numeric day, short month, year);
+ * null for a missing or invalid date.
+ */
+export function formatShortDate(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
