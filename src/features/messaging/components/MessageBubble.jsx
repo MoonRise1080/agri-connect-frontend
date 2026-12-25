@@ -6,13 +6,14 @@ import {
   Clock,
   Copy,
   EllipsisVertical,
+  Flag,
   Pencil,
   Reply,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { useI18n } from "@/i18n/languageContext";
-import { canEdit, canReply } from "../threadLayout";
+import { canEdit, canReply, canReportMessage } from "../threadLayout";
 import ListingCardMessage from "./ListingCardMessage";
 import MessageAttachments from "./MessageAttachments";
 import MessageText from "./MessageText";
@@ -46,7 +47,8 @@ function SystemLine({ message, otherName, myId }) {
  * No time on bubbles (E5): the thread's time lines do that.
  *
  * Menu: Reply and Edit only when `onReply` / `onEdit` are given (the composer, FE-3.6), Copy text,
- * Delete (`onDelete(message)` opens DeleteMessageDialog).
+ * Report message (only the other person's visible messages; `onReport(message)` opens the shared
+ * report dialog, FE-5.2), Delete (`onDelete(message)` opens DeleteMessageDialog).
  */
 export default function MessageBubble({
   message,
@@ -59,6 +61,7 @@ export default function MessageBubble({
   onReply,
   onEdit,
   onDelete,
+  onReport,
   onRetry,
   onDiscard,
 }) {
@@ -133,6 +136,12 @@ export default function MessageBubble({
             <DropdownMenu.Item className={MENU_ITEM} onSelect={() => onEdit(message)}>
               <Pencil className="h-4 w-4" aria-hidden="true" />
               {t("messages.edit")}
+            </DropdownMenu.Item>
+          )}
+          {onReport && canReportMessage(message, myId) && (
+            <DropdownMenu.Item className={MENU_ITEM} onSelect={() => onReport(message)}>
+              <Flag className="h-4 w-4" aria-hidden="true" />
+              {t("moderation.reportMessage")}
             </DropdownMenu.Item>
           )}
           <DropdownMenu.Item

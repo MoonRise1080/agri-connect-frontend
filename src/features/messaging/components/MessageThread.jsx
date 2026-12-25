@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, LockKeyhole } from "lucide-react";
 import { useI18n } from "@/i18n/languageContext";
+import ReportDialog from "@/features/moderation/components/ReportDialog";
 import { rowKey, threadRows } from "../threadLayout";
 import DeleteMessageDialog from "./DeleteMessageDialog";
 import MessageBubble from "./MessageBubble";
@@ -44,6 +45,7 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
   const [farFromBottom, setFarFromBottom] = useState(false);
   const [notice, setNotice] = useState("");
   const [deleting, setDeleting] = useState(null);
+  const [reporting, setReporting] = useState(null); // the message being reported (FE-5.2)
 
   const rows = useMemo(() => threadRows(messages), [messages]);
   const byId = useMemo(() => new Map(messages.filter((m) => m.id).map((m) => [m.id, m])), [messages]);
@@ -182,6 +184,7 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
               onReply={onReply}
               onEdit={onEdit}
               onDelete={setDeleting}
+              onReport={setReporting}
               onRetry={thread.retry}
               onDiscard={thread.discard}
             />
@@ -220,6 +223,14 @@ export default function MessageThread({ thread, otherName, myId, initialTarget =
         message={deleting}
         onDelete={(scope) => thread.remove(deleting.id, scope)}
         onClose={() => setDeleting(null)}
+      />
+      <ReportDialog
+        open={Boolean(reporting)}
+        reportableType="message"
+        reportableId={reporting?.id}
+        messageText={reporting?.text ?? ""}
+        privacyNote={t("moderation.messagePrivacyNote")}
+        onClose={() => setReporting(null)}
       />
     </div>
   );
