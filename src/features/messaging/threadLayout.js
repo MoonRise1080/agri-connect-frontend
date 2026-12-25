@@ -61,3 +61,20 @@ export function canDeleteForEveryone(message, now = Date.now()) {
 export function canReply(message) {
   return Boolean(message.id) && message.type !== "system" && !message.deleted && !message.unreadable;
 }
+
+/**
+ * Report message (FE-5.2.1; MOD1): the other person's readable, visible message — not mine, a
+ * system line, deleted for everyone, unreadable on this device (the browser has no text to
+ * share) or a local message still being sent. Hidden/cleared messages aren't in the thread (the
+ * API leaves them out; deleting for me removes it here).
+ */
+export function canReportMessage(message, myId) {
+  return (
+    Boolean(message.id) &&
+    !message.is_mine &&
+    message.sender_id !== myId &&
+    message.type !== "system" &&
+    !message.deleted &&
+    !message.unreadable
+  );
+}

@@ -6,13 +6,14 @@ import {
   Clock,
   Copy,
   EllipsisVertical,
+  Flag,
   Pencil,
   Reply,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { useI18n } from "@/i18n/languageContext";
-import { canEdit, canReply } from "../threadLayout";
+import { canEdit, canReply, canReportMessage } from "../threadLayout";
 import ListingCardMessage from "./ListingCardMessage";
 import MessageAttachments from "./MessageAttachments";
 import MessageText from "./MessageText";
@@ -46,7 +47,8 @@ function SystemLine({ message, otherName, myId }) {
  * No time on bubbles (E5): the thread's time lines do that.
  *
  * Menu: Reply and Edit only when `onReply` / `onEdit` are given (the composer, FE-3.6), Copy text,
- * Delete (`onDelete(message)` opens DeleteMessageDialog).
+ * Report message (only the other person's visible messages; `onReport(message)` opens the shared
+ * report dialog, FE-5.2), Delete (`onDelete(message)` opens DeleteMessageDialog).
  */
 export default function MessageBubble({
   message,
@@ -59,6 +61,7 @@ export default function MessageBubble({
   onReply,
   onEdit,
   onDelete,
+  onReport,
   onRetry,
   onDiscard,
 }) {
@@ -135,6 +138,12 @@ export default function MessageBubble({
               {t("messages.edit")}
             </DropdownMenu.Item>
           )}
+          {onReport && canReportMessage(message, myId) && (
+            <DropdownMenu.Item className={MENU_ITEM} onSelect={() => onReport(message)}>
+              <Flag className="h-4 w-4" aria-hidden="true" />
+              {t("moderation.reportMessage")}
+            </DropdownMenu.Item>
+          )}
           <DropdownMenu.Item
             className={`${MENU_ITEM} text-red-700 data-[highlighted]:bg-red-50 data-[highlighted]:text-red-700`}
             onSelect={() => onDelete(message)}
@@ -180,7 +189,8 @@ export default function MessageBubble({
         {failed && (
           <p role="alert" className="mt-1 flex items-center gap-2 text-xs text-red-700">
             <CircleAlert className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("messages.notSent")}
+            {/* USER_UNAVAILABLE (FE-5.4): blocked either way or suspended — one generic text, never "blocked" */}
+            {t(message.failure === "USER_UNAVAILABLE" ? "messages.userUnavailable" : "messages.notSent")}
             <button type="button" onClick={() => onRetry(message.localId)} className="font-semibold underline">
               {t("messages.retrySend")}
             </button>
