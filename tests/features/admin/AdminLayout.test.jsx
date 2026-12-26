@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { ThemeContext } from "@/context/themeContext";
 import LanguageProvider from "@/i18n/LanguageProvider";
 import AdminLayout from "@/features/admin/layout/AdminLayout";
 
@@ -35,7 +36,12 @@ const adminAuth = (overrides = {}) => ({
   ...overrides,
 });
 
-function renderLayout({ entry = "/admin", auth = adminAuth() } = {}) {
+function renderLayout({
+  entry = "/admin",
+  auth = adminAuth(),
+  theme = "light",
+  toggleTheme = vi.fn(),
+} = {}) {
   mocks.useAuth.mockReturnValue(auth);
   const router = createMemoryRouter(
     [
@@ -45,6 +51,7 @@ function renderLayout({ entry = "/admin", auth = adminAuth() } = {}) {
         children: [
           { index: true, element: <div data-testid="outlet-overview">Overview page</div> },
           { path: "reports", element: <div data-testid="outlet-reports">Reports page</div> },
+          { path: "reports/:id", element: <div data-testid="outlet-report-detail">Report detail page</div> },
           { path: "users", element: <div data-testid="outlet-users">Users page</div> },
           { path: "users/:id", element: <div data-testid="outlet-user-detail">User detail page</div> },
           { path: "produce", element: <div data-testid="outlet-produce">Produce page</div> },
@@ -59,11 +66,13 @@ function renderLayout({ entry = "/admin", auth = adminAuth() } = {}) {
     { initialEntries: [entry] }
   );
   const utils = render(
-    <LanguageProvider>
-      <RouterProvider router={router} />
-    </LanguageProvider>
+    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+      <LanguageProvider>
+        <RouterProvider router={router} />
+      </LanguageProvider>
+    </ThemeContext.Provider>
   );
-  return { ...utils, router, auth };
+  return { ...utils, router, auth, toggleTheme };
 }
 
 const linkPairs = (links) =>
@@ -76,19 +85,23 @@ async function openAccountMenu() {
   return { trigger, menu };
 }
 
-// FE-9.1.4 / UI16 + UI23: own admin shell — deep green rail, frameless workspace top bar
-// with the account menu (Back to site + Logout), no market Navbar/Footer/canvas/pattern.
+// FE-9.1.4 / UI16 + UI23, refined 2026-12-26: own admin shell — deep green rail with a
+// translucent active highlight, near-white workspace with a slim breadcrumb top bar and
+// the account menu (Back to site + Logout), no market Navbar/Footer/canvas/pattern.
 describe("FE-9.1 AdminLayout shell", () => {
   beforeEach(() => {
     mocks.useAuth.mockReset();
   });
 
-  it("renders the deep-green rail with all planned links and no market chrome, canvas or pattern", () => {
+  it("renders the deep-green rail with all planned links, a near-white workspace and no market chrome or pattern tiles", () => {
     const { container } = renderLayout();
 
     const rail = screen.getByRole("complementary");
     expect(rail.tagName).toBe("ASIDE");
+    expect(rail.id).toBe("admin-sidebar");
     expect(rail.className).toContain("bg-brand-800");
+    expect(rail.className).toContain("dark:bg-surface");
+    expect(rail.className).toContain("dark:border-gray-200");
     expect(rail.className).toContain("text-white");
     expect(within(rail).getByText("AgriConnect")).toBeTruthy();
     expect(within(rail).getByText("Admin console")).toBeTruthy();
@@ -97,50 +110,153 @@ describe("FE-9.1 AdminLayout shell", () => {
     expect(linkPairs(within(nav).getAllByRole("link"))).toEqual(NAV_LINKS);
     expect(within(nav).getByText("Content")).toBeTruthy();
 
-    // Workspace uses the gray-50 / page token canvas with the product prose font.
+    // Workspace uses the near-white admin workspace token and the product prose font.
     const root = container.firstElementChild;
-    expect(root.className).toContain("bg-gray-50");
+    expect(root.className).toContain("bg-workspace");
+    expect(root.className).not.toContain("bg-canvas");
+    expect(root.className).not.toContain("bg-gray-50");
     expect(root.className).toContain("font-prose");
+    const main = screen.getByRole("main");
+    expect(main.className).not.toContain("bg-gradient-to-b");
 
-    // No market Footer, no bg-canvas and no SVG pattern tiles.
+    // No market Footer and no SVG pattern tiles.
     expect(screen.queryByRole("contentinfo")).toBeNull();
-    expect(container.querySelector(".bg-canvas")).toBeNull();
     expect(container.querySelector("svg pattern")).toBeNull();
   });
 
-  it("marks the current section with aria-current and a white tab, keeping Overview active only on /admin", () => {
+  it("marks the current section with aria-current and a soft translucent highlight, keeping Overview active only on /admin", () => {
     const first = renderLayout({ entry: "/admin" });
     let nav = screen.getByRole("navigation", { name: "Admin navigation" });
     const overview = within(nav).getByRole("link", { name: "Overview" });
     const reports = within(nav).getByRole("link", { name: "Reports" });
     expect(overview.getAttribute("aria-current")).toBe("page");
-    expect(overview.classList.contains("bg-white")).toBe(true);
-    expect(overview.classList.contains("text-brand-800")).toBe(true);
+    expect(overview.classList.contains("bg-white/15")).toBe(true);
+    expect(overview.classList.contains("text-white")).toBe(true);
+    expect(overview.classList.contains("bg-white")).toBe(false);
+    expect(overview.className).not.toContain("text-brand-800");
     expect(reports.getAttribute("aria-current")).toBeNull();
-    expect(reports.className).toContain("text-white/80");
-    expect(reports.classList.contains("bg-white")).toBe(false);
+    expect(reports.className).toContain("text-white/75");
+    expect(reports.classList.contains("bg-white/15")).toBe(false);
     first.unmount();
 
     const second = renderLayout({ entry: "/admin/reports" });
     nav = screen.getByRole("navigation", { name: "Admin navigation" });
     expect(within(nav).getByRole("link", { name: "Reports" }).getAttribute("aria-current")).toBe("page");
-    expect(within(nav).getByRole("link", { name: "Reports" }).classList.contains("bg-white")).toBe(true);
+    expect(within(nav).getByRole("link", { name: "Reports" }).classList.contains("bg-white/15")).toBe(true);
     expect(within(nav).getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
-    expect(within(nav).getByRole("link", { name: "Overview" }).classList.contains("bg-white")).toBe(false);
+    expect(within(nav).getByRole("link", { name: "Overview" }).classList.contains("bg-white/15")).toBe(false);
     second.unmount();
 
     renderLayout({ entry: "/admin/users/12" });
     nav = screen.getByRole("navigation", { name: "Admin navigation" });
     expect(within(nav).getByRole("link", { name: "Users" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "Users" }).classList.contains("bg-white/15")).toBe(true);
     expect(within(nav).getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("shows a frameless top bar with the admin avatar and name in the account menu trigger, and the page inside <main>", () => {
+  it("renders breadcrumbs for the current route inside the slim bordered top bar", () => {
+    renderLayout({ entry: "/admin" });
+    const banner = screen.getByRole("banner");
+    const nav = within(banner).getByRole("navigation", { name: "Breadcrumb" });
+    let crumbs = within(nav).getAllByRole("listitem");
+    expect(crumbs.map((item) => item.textContent.trim())).toEqual(["Admin", "Overview"]);
+    expect(within(crumbs[0]).getByRole("link", { name: "Admin" }).getAttribute("href")).toBe("/admin");
+    expect(within(crumbs[1]).queryByRole("link")).toBeNull();
+    expect(crumbs[1].querySelector('[aria-current="page"]').textContent).toBe("Overview");
+    expect(within(nav).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("builds section and detail breadcrumbs with links back to the parent list", () => {
+    const reportsView = renderLayout({ entry: "/admin/reports" });
+    const nav = () => screen.getByRole("navigation", { name: "Breadcrumb" });
+    let crumbs = within(nav()).getAllByRole("listitem");
+    expect(crumbs.map((item) => item.textContent.trim())).toEqual(["Admin", "Reports"]);
+    expect(crumbs[1].querySelector('[aria-current="page"]').textContent).toBe("Reports");
+    expect(within(crumbs[1]).queryByRole("link")).toBeNull();
+    reportsView.unmount();
+
+    const reportView = renderLayout({ entry: "/admin/reports/51" });
+    crumbs = within(nav()).getAllByRole("listitem");
+    expect(crumbs.map((item) => item.textContent.trim())).toEqual(["Admin", "Reports", "Report #51"]);
+    expect(within(crumbs[1]).getByRole("link", { name: "Reports" }).getAttribute("href")).toBe(
+      "/admin/reports"
+    );
+    expect(crumbs[2].querySelector('[aria-current="page"]').textContent).toBe("Report #51");
+    expect(within(crumbs[2]).queryByRole("link")).toBeNull();
+    reportView.unmount();
+
+    const userView = renderLayout({ entry: "/admin/users/12" });
+    crumbs = within(nav()).getAllByRole("listitem");
+    expect(crumbs.map((item) => item.textContent.trim())).toEqual(["Admin", "Users", "User #12"]);
+    expect(within(crumbs[1]).getByRole("link", { name: "Users" }).getAttribute("href")).toBe(
+      "/admin/users"
+    );
+    expect(crumbs[2].querySelector('[aria-current="page"]').textContent).toBe("User #12");
+    userView.unmount();
+
+    renderLayout({ entry: "/admin/contact-reveals" });
+    crumbs = within(nav()).getAllByRole("listitem");
+    expect(crumbs.map((item) => item.textContent.trim())).toEqual(["Admin", "Contact reveals"]);
+    expect(crumbs[1].querySelector('[aria-current="page"]').textContent).toBe("Contact reveals");
+  });
+
+  it("hides and shows the desktop sidebar from the top-bar button", () => {
+    renderLayout();
+
+    const hide = screen.getByRole("button", { name: "Hide sidebar" });
+    expect(hide.getAttribute("aria-expanded")).toBe("true");
+    expect(hide.getAttribute("aria-controls")).toBe("admin-sidebar");
+    expect(hide.className).toContain("lg:inline-flex");
+    expect(hide.getAttribute("title")).toBe("Hide sidebar");
+    expect(screen.getByRole("complementary").id).toBe("admin-sidebar");
+
+    fireEvent.click(hide);
+
+    expect(screen.queryByRole("complementary")).toBeNull();
+    const show = screen.getByRole("button", { name: "Show sidebar" });
+    expect(show.getAttribute("aria-expanded")).toBe("false");
+    expect(show.getAttribute("title")).toBe("Show sidebar");
+
+    fireEvent.click(show);
+
+    expect(screen.getByRole("complementary").id).toBe("admin-sidebar");
+    expect(screen.getByRole("button", { name: "Hide sidebar" }).getAttribute("aria-expanded")).toBe(
+      "true"
+    );
+  });
+
+  it("offers a light/dark theme toggle in the top bar that flips the shared theme", () => {
+    const toggleTheme = vi.fn();
+    const lightView = renderLayout({ entry: "/admin", theme: "light", toggleTheme });
+    const banner = screen.getByRole("banner");
+    const toDark = within(banner).getByRole("button", { name: "Switch to dark mode" });
+    expect(toDark.getAttribute("title")).toBe("Switch to dark mode");
+    expect(toDark.querySelector("svg")).toBeTruthy();
+    fireEvent.click(toDark);
+    expect(toggleTheme).toHaveBeenCalledTimes(1);
+    lightView.unmount();
+
+    const darkView = renderLayout({ entry: "/admin", theme: "dark", toggleTheme: vi.fn() });
+    const toLight = within(screen.getByRole("banner")).getByRole("button", {
+      name: "Switch to light mode",
+    });
+    expect(toLight.getAttribute("title")).toBe("Switch to light mode");
+    expect(toLight.querySelector("svg")).toBeTruthy();
+    darkView.unmount();
+  });
+
+  it("shows a slim top bar with the breadcrumb trail, admin avatar in the account menu trigger, and the page inside <main>", () => {
     const { container } = renderLayout({ entry: "/admin/reports" });
 
     const banner = screen.getByRole("banner");
-    expect(banner.className).toContain("bg-gray-50");
-    expect(banner.className).not.toContain("border-b");
+    expect(banner.className).toContain("h-12");
+    expect(banner.className).toContain("bg-workspace");
+    expect(banner.className).toContain("border-b");
+    expect(banner.className).toContain("border-gray-200");
+    expect(banner.className).not.toContain("bg-canvas");
+    expect(banner.className).not.toContain("bg-gray-50");
+    expect(banner.querySelector(".max-w-7xl")).toBeTruthy();
+    expect(within(banner).getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy();
 
     const trigger = within(banner).getByRole("button", { name: "Account menu" });
     expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
@@ -254,6 +370,7 @@ describe("FE-9.1 AdminLayout mobile sidebar", () => {
     const panel = document.getElementById("admin-mobile-menu");
     expect(panel).toBeTruthy();
     expect(panel.className).toContain("bg-brand-800");
+    expect(panel.className).toContain("dark:bg-surface");
     expect(panel.className).toContain("w-72");
     expect(document.activeElement).toBe(panel);
     expect(linkPairs(within(panel).getAllByRole("link"))).toEqual(NAV_LINKS);

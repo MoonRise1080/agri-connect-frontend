@@ -2,34 +2,50 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ThemeProvider as MuiThemeProvider, createTheme } from "@mui/material/styles";
 import { ThemeContext } from "./themeContext";
 
-// Same key and rules as the inline script in index.html (which avoids a light flash on load)
+// Same key and rules as the inline script in index.html (which avoids a light flash on load).
+// `theme` is only written after the user flips the toggle; until then the system setting wins.
 const STORAGE_KEY = "theme";
-const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)");
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function darkQuery() {
+  return typeof window.matchMedia === "function" ? window.matchMedia(DARK_QUERY) : null;
+}
 
 function savedTheme() {
-  const value = localStorage.getItem(STORAGE_KEY);
-  return value === "light" || value === "dark" ? value : null;
+  try {
+    const value = localStorage.getItem(STORAGE_KEY);
+    return value === "light" || value === "dark" ? value : null;
+  } catch {
+    // Storage can be blocked (privacy modes); fall back to the system setting.
+    return null;
+  }
+}
+
+function systemTheme() {
+  return darkQuery()?.matches ? "dark" : "light";
 }
 
 /**
- * Light / dark mode. First visit follows the device setting; once the user
- * picks a theme it is remembered in this browser. Puts `dark` on <html>
- * (index.css swaps the colours) and keeps MUI components in step.
+ * Light / dark mode. With no saved choice the theme follows the device setting (and keeps
+ * following it live); once the user flips the toggle the choice is remembered in this browser.
+ * `theme` is the resolved mode; `toggleTheme` is the only writer of the `theme` storage key.
+ * Puts `dark` on <html> (index.css swaps the colours) and keeps MUI components in step.
  */
 export default function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(
-    () => savedTheme() ?? (darkQuery().matches ? "dark" : "light")
-  );
+  const [saved, setSaved] = useState(savedTheme);
+  const [system, setSystem] = useState(systemTheme);
+  const theme = saved ?? system;
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  // Follow device changes until the user has made their own choice
+  // Keep the resolved theme in step with device changes until the user saves a choice.
   useEffect(() => {
     const query = darkQuery();
+    if (!query?.addEventListener) return undefined;
     const handleChange = (event) => {
-      if (!savedTheme()) setTheme(event.matches ? "dark" : "light");
+      setSystem(event.matches ? "dark" : "light");
     };
     query.addEventListener("change", handleChange);
     return () => query.removeEventListener("change", handleChange);
@@ -37,8 +53,12 @@ export default function ThemeProvider({ children }) {
 
   const toggleTheme = useCallback(() => {
     const next = theme === "dark" ? "light" : "dark";
-    localStorage.setItem(STORAGE_KEY, next);
-    setTheme(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // If storage is unavailable, still switch for this visit.
+    }
+    setSaved(next);
   }, [theme]);
 
   // MUI (produce/equipment cards, chips) has its own theme

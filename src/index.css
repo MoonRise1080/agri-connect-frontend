@@ -16,6 +16,10 @@
        stay white in both modes (text on green buttons, dots over photos). */
     --color-page: #ffffff;
     --color-surface: #ffffff;
+    /* Admin workspace (Phase 9, owner refinement 2026-12-26): a cool near-white
+       (#f7f8f7) behind white cards with 1px gray-200 (#e5e7eb) borders and the soft
+       panel shadow below. .dark maps it to --color-page. */
+    --color-workspace: #f7f8f7;
     /* Tinted canvas for the produce market (FE-7.1, decision UI1): pale eucalyptus
        behind white cards. Deepened in the owner visual check (FE-7.9.4): #d5e6db vs
        the white cards is ~1.30:1, where the old #f2f6ef was ~1.09:1 and everything
@@ -64,12 +68,16 @@
        Navbar menus visibly lift off the canvas. */
     --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 12px -4px rgb(16 24 40 / 0.08), 0 16px 32px -12px rgb(22 101 52 / 0.22);
     --shadow-card-hover: 0 2px 4px rgb(16 24 40 / 0.08), 0 10px 20px -6px rgb(16 24 40 / 0.1), 0 24px 44px -14px rgb(22 101 52 / 0.28);
+    /* Admin card elevation (Phase 9, owner refinement 2026-12-26): neutral two-layer
+       soft shadow that pairs with the #e5e7eb border on the near-white workspace. */
+    --shadow-panel: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 20px -8px rgb(16 24 40 / 0.10);
 }
 
 /* ───────────── Dark values (overrides of the tokens above) ───────────── */
 .dark {
     --color-page: #0b1220;
     --color-surface: #131c2b;
+    --color-workspace: var(--color-page);
     --color-ink: #2a3544;
     --color-ink-hover: #3b4757;
 
@@ -142,6 +150,8 @@
     --color-canvas: var(--color-page);
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px -16px rgb(0 0 0 / 0.55);
     --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.4), 0 18px 36px -16px rgb(0 0 0 / 0.6);
+    /* Admin panel shadow in dark mode (Phase 9): neutral black. */
+    --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.30), 0 10px 24px -12px rgb(0 0 0 / 0.50);
 }
 
 /* Card shadow utilities in dark mode (FE-7.1, decision UI5). Tailwind 4.1
@@ -159,6 +169,11 @@
 .dark .shadow-card-hover,
 .dark .hover\:shadow-card-hover:hover {
     --tw-shadow: var(--shadow-card-hover);
+}
+
+/* Admin panel shadow token in dark mode (Phase 9) */
+.dark .shadow-panel {
+    --tw-shadow: var(--shadow-panel);
 }
 
 @layer base {

@@ -5,9 +5,9 @@ vi.mock("@/lib/apiClient", () => ({
 }));
 
 import apiClient from "@/lib/apiClient";
-import { getAdminList } from "@/features/admin/api";
+import { getAdminList, getAdminStats } from "@/features/admin/api";
 
-// FE-9.1.2 (decision UI22): all admin HTTP goes through features/admin/api.js -> apiClient.
+// FE-9.1.2 / FE-9.2.2 (decision UI22): all admin HTTP goes through features/admin/api.js -> apiClient.
 describe("FE-9.1 admin API plumbing", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -39,5 +39,33 @@ describe("FE-9.1 admin API plumbing", () => {
 
     await expect(getAdminList("/stats")).rejects.toBe(error);
     expect(apiClient.get).toHaveBeenCalledWith("/admin/stats", { params: undefined });
+  });
+});
+
+// FE-9.2.2 (UI17): GET /api/admin/stats → { summary, series, queue, recent } under `data`.
+describe("FE-9.2 getAdminStats", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("GETs /admin/stats and returns the dashboard data object", async () => {
+    const stats = {
+      summary: { users_total: 3 },
+      series: { users: [] },
+      queue: { needs_attention: 0 },
+      recent: { reports: [], users: [] },
+    };
+    apiClient.get.mockResolvedValue({ data: { success: true, data: stats } });
+
+    await expect(getAdminStats()).resolves.toBe(stats);
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/stats");
+  });
+
+  it("rejects unchanged so the hook and page can show the API message", async () => {
+    const error = { response: { status: 500, data: { error: "Server error." } } };
+    apiClient.get.mockRejectedValue(error);
+
+    await expect(getAdminStats()).rejects.toBe(error);
   });
 });

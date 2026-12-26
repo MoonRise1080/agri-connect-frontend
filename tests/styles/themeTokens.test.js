@@ -122,16 +122,20 @@ const EXISTING_DARK = {
 
 const NEW_LIGHT = {
   "color-canvas": "#d5e6db",
+  "color-workspace": "#f7f8f7",
   "font-display": '"Bricolage Grotesque", "Instrument Sans", ui-sans-serif, system-ui, sans-serif',
   "font-prose": '"Instrument Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif',
   "shadow-card": "0 1px 2px rgb(16 24 40 / 0.06), 0 6px 12px -4px rgb(16 24 40 / 0.08), 0 16px 32px -12px rgb(22 101 52 / 0.22)",
   "shadow-card-hover": "0 2px 4px rgb(16 24 40 / 0.08), 0 10px 20px -6px rgb(16 24 40 / 0.1), 0 24px 44px -14px rgb(22 101 52 / 0.28)",
+  "shadow-panel": "0 1px 2px rgb(16 24 40 / 0.04), 0 8px 20px -8px rgb(16 24 40 / 0.10)",
 };
 
 const NEW_DARK = {
   "color-canvas": "var(--color-page)",
+  "color-workspace": "var(--color-page)",
   "shadow-card": "0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px -16px rgb(0 0 0 / 0.55)",
   "shadow-card-hover": "0 2px 4px rgb(0 0 0 / 0.4), 0 18px 36px -16px rgb(0 0 0 / 0.6)",
+  "shadow-panel": "0 1px 2px rgb(0 0 0 / 0.30), 0 10px 24px -12px rgb(0 0 0 / 0.50)",
 };
 
 const extrasOf = (tokens, existing) =>
@@ -140,7 +144,7 @@ const extrasOf = (tokens, existing) =>
     .sort();
 
 describe("FE-7.1 design tokens (src/index.css)", () => {
-  it("adds the light tokens: canvas, display/prose fonts and green-tinted card shadows", () => {
+  it("adds the light tokens: canvas, workspace, display/prose fonts and card shadows", () => {
     for (const [name, value] of Object.entries(NEW_LIGHT)) {
       expect(light[name], name).toBe(value);
     }
@@ -153,7 +157,7 @@ describe("FE-7.1 design tokens (src/index.css)", () => {
     }
   });
 
-  it("dark mode only adds the canvas override and neutral black card shadows (UI5)", () => {
+  it("dark mode only adds the canvas/workspace overrides and neutral black card shadows (UI5)", () => {
     for (const [name, value] of Object.entries(NEW_DARK)) {
       expect(dark[name], name).toBe(value);
     }

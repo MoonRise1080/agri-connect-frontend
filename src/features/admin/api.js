@@ -16,3 +16,12 @@ export async function getAdminList(path, params) {
   const { data } = await apiClient.get(`/admin${path}`, { params });
   return { data: data.data, pagination: data.pagination };
 }
+
+/**
+ * GET /api/admin/stats (BE-9.2, FE-9.2): the overview dashboard data
+ * → { summary, series, queue, recent } with 30 zero-filled daily buckets per series.
+ */
+export async function getAdminStats() {
+  const { data } = await apiClient.get("/admin/stats");
+  return data.data;
+}
