@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CalendarDays, CheckCircle2, Mail, Pencil } from "lucide-react";
+import { Link } from "react-router-dom";
+import { CalendarDays, CheckCircle2, ChevronRight, Mail, Pencil, ShieldCheck } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Button from "@/components/Button";
@@ -144,6 +145,26 @@ export default function ProfilePage() {
             </>
           )}
         </div>
+
+        {!editing && user?.is_admin && (
+          <div className="mt-6">
+            <Link
+              to="/admin"
+              className="flex items-center gap-4 rounded-xl border border-gray-300 bg-surface p-5 shadow-sm transition-colors hover:border-green-600 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/60 focus-visible:ring-offset-2 focus-visible:ring-offset-page"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-600 text-white">
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold text-gray-900">
+                  {t("admin.entry")}
+                </span>
+                <span className="block text-sm text-gray-600">{t("admin.entryHint")}</span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-gray-500" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
 
         {!editing && (
           <div className="mt-6">

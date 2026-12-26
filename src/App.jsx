@@ -14,11 +14,14 @@ import ConsultationPage from "@/features/consultation/pages/ConsultationPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import CompleteProfilePage from "@/features/profile/pages/CompleteProfilePage";
 import RequireAuth from "@/components/routing/RequireAuth";
+import RequireAdmin from "@/components/routing/RequireAdmin";
 import AuthGate from "@/features/auth/components/AuthGate";
 import AuthPromptProvider from "@/features/auth/components/AuthPromptProvider";
 import MessagingKeysProvider from "@/features/messaging/components/MessagingKeysProvider";
 import MessagesPage from "@/features/messaging/pages/MessagesPage";
 import ConsultationPageSkeleton from "@/features/consultation/components/ConsultationPageSkeleton";
+import AdminLayout from "@/features/admin/layout/AdminLayout";
+import AdminOverviewPage from "@/features/admin/pages/AdminOverviewPage";
 
 function App() {
   return (
@@ -93,6 +96,19 @@ function App() {
             </AuthGate>
           }
         />
+
+        {/* Admin panel (Phase 9, FE-9.1): own shell, no market Navbar / Footer / pattern.
+            Other /admin children are added as their pages land (FE-9.2 onwards). */}
+        <Route
+          path="/admin/*"
+          element={
+            <RequireAdmin>
+              <AdminLayout />
+            </RequireAdmin>
+          }
+        >
+          <Route index element={<AdminOverviewPage />} />
+        </Route>
       </Routes>
       </AuthPromptProvider>
       </MessagingKeysProvider>
