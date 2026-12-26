@@ -193,6 +193,21 @@ export const translations = {
     "equipment.location": "Location",
     "equipment.listed": "Listed",
 
+    // Equipment market page and card (FE-8.1, Phase 8; English only for now). {date} is
+    // filled in by the code with .replace(...).
+    "equipment.marketTitle": "Farm Equipment Marketplace",
+    "equipment.marketSubtitle": "Rent or buy reliable farm equipment directly from farmers",
+    "equipment.searchPlaceholder": "Search equipment…",
+    "equipment.searchLabel": "Search equipment",
+    "equipment.searchSubmit": "Search",
+    "equipment.categoryFilter": "Filter by category",
+    "equipment.all": "All",
+    "equipment.viewLabel": "View",
+    "equipment.gridView": "Grid view",
+    "equipment.listView": "List view",
+    "equipment.manufacturedOn": "Manufactured {date}",
+    "equipment.noImage": "No photo",
+
     // Contact seller: phone number and chat (FE-3.1)
     "contact.button": "Contact seller",
     "contact.buttonFarmer": "Contact farmer",
