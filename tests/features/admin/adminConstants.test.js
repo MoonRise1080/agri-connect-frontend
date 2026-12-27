@@ -13,6 +13,7 @@ import {
   AI_SEVERITY_LABELS,
   AI_VERDICT_LABELS,
   AI_VERDICTS,
+  LISTING_TYPES,
   REPORT_DECISIONS,
   REPORT_DECISION_LABELS,
   REPORT_STATUSES,
@@ -58,6 +59,12 @@ describe("FE-9.1 admin constants mirror the backend", () => {
       "equipment_deleted",
       "blog_deleted",
     ]);
+    expect(LISTING_TYPES).toEqual(["produce", "equipment"]);
+  });
+
+  it("has the shared admin target and account-fallback translations for FE-9.7", () => {
+    expect(translations.en["admin.target.user"]).toBe("User");
+    expect(translations.en["admin.common.accountUnavailable"]).toBe("Account unavailable");
   });
 
   it("gives every enum value an admin.* label key that exists in the English translations", () => {

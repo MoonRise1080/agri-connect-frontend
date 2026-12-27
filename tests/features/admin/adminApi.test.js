@@ -10,7 +10,10 @@ import {
   deleteAdminBlog,
   deleteAdminEquipment,
   deleteAdminProduce,
+  getAdminActions,
   getAdminBlog,
+  getAdminContactRevealSummary,
+  getAdminContactReveals,
   getAdminEquipment,
   getAdminList,
   getAdminProduces,
@@ -346,5 +349,94 @@ describe("FE-9.6 admin content API", () => {
     await expect(deleteAdminProduce(12, {})).rejects.toBe(error);
     await expect(deleteAdminEquipment(204, {})).rejects.toBe(error);
     await expect(deleteAdminBlog(31, {})).rejects.toBe(error);
+  });
+});
+
+// FE-9.7.1 (UI21): GET /api/admin/contact-reveals, GET /api/admin/contact-reveals/summary
+// and GET /api/admin/actions (BE-9.5–BE-9.6, backend docs/notes/admin-panel.md).
+describe("FE-9.7 admin contact reveals and audit log API", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const pagination = { current_page: 2, per_page: 20, total: 43, last_page: 3 };
+
+  it("getAdminContactReveals GETs /admin/contact-reveals with the filters and unwraps the list envelope", async () => {
+    const rows = [
+      {
+        id: 1,
+        viewer: { id: 7, name: "Karim Ahmed" },
+        seller: { id: 9, name: "Nusrat Jahan" },
+        listing_type: "produce",
+        listing_id: 12,
+        created_at: "2026-12-26T10:00:00+00:00",
+      },
+    ];
+    apiClient.get.mockResolvedValue({ data: { success: true, data: rows, pagination } });
+    const params = {
+      viewer_id: "7",
+      seller_id: "9",
+      type: "produce",
+      from: "2026-12-01",
+      to: "2026-12-26",
+      page: 2,
+      per_page: 20,
+    };
+
+    await expect(getAdminContactReveals(params)).resolves.toEqual({ data: rows, pagination });
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/contact-reveals", { params });
+  });
+
+  it("getAdminContactRevealSummary GETs /admin/contact-reveals/summary with days and returns the summary", async () => {
+    const summary = {
+      days: 30,
+      total: 18,
+      top_viewers: [{ user: { id: 7, name: "Karim Ahmed" }, count: 5 }],
+      top_sellers: [{ user: { id: 9, name: "Nusrat Jahan" }, count: 3 }],
+    };
+    apiClient.get.mockResolvedValue({ data: { success: true, data: summary } });
+
+    await expect(getAdminContactRevealSummary(30)).resolves.toEqual(summary);
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/contact-reveals/summary", {
+      params: { days: 30 },
+    });
+  });
+
+  it("getAdminActions GETs /admin/actions with the filters and unwraps the list envelope", async () => {
+    const rows = [
+      {
+        id: 101,
+        admin: { id: 1, name: "Sadia Rahman" },
+        action: "user_suspended",
+        target_type: "user",
+        target_id: 7,
+        target_label: "Karim Ahmed",
+        reason: "Repeated spam listings.",
+        meta: null,
+        created_at: "2026-12-26T10:00:00+00:00",
+      },
+    ];
+    apiClient.get.mockResolvedValue({ data: { success: true, data: rows, pagination } });
+    const params = { action: "user_suspended", admin_id: "4", page: 2, per_page: 20 };
+
+    await expect(getAdminActions(params)).resolves.toEqual({ data: rows, pagination });
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/actions", { params });
+  });
+
+  it("rejects contact-reveal, summary and action errors unchanged so pages can show the API message", async () => {
+    const error = {
+      response: {
+        status: 403,
+        data: { error: "You do not have permission.", code: "FORBIDDEN" },
+      },
+    };
+    apiClient.get.mockRejectedValue(error);
+
+    await expect(getAdminContactReveals({ page: 1, per_page: 20 })).rejects.toBe(error);
+    await expect(getAdminContactRevealSummary(30)).rejects.toBe(error);
+    await expect(getAdminActions({ page: 1, per_page: 20 })).rejects.toBe(error);
   });
 });

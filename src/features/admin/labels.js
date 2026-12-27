@@ -1,4 +1,5 @@
 import {
+  ADMIN_ACTION_LABELS,
   AI_CATEGORY_LABELS,
   AI_SEVERITY_LABELS,
   AI_VERDICT_LABELS,
@@ -15,6 +16,7 @@ import { REPORT_REASONS } from "@/constants/moderation";
 
 const TARGET_LABEL_KEYS = {
   message: "admin.target.message",
+  user: "admin.target.user",
   produce: "admin.target.produce",
   equipment: "admin.target.equipment",
   blog: "admin.target.blog",
@@ -65,4 +67,10 @@ export function aiCategoryLabel(category, t) {
 export function userRoleLabel(role, t) {
   const key = lookup(USER_ROLE_LABELS, role);
   return key ? t(key) : (role ?? "");
+}
+
+/** Admin audit action label from constants/admin.js; unknown values pass through ("" for null). */
+export function adminActionLabel(action, t) {
+  const key = lookup(ADMIN_ACTION_LABELS, action);
+  return key ? t(key) : (action ?? "");
 }

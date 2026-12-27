@@ -1,0 +1,161 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ getAdminActions: vi.fn() }));
+
+vi.mock("@/features/admin/api", () => ({ getAdminActions: mocks.getAdminActions }));
+
+import useAdminActions from "@/features/admin/hooks/useAdminActions";
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function pageOf(currentPage = 1, total = 43) {
+  return {
+    data: [
+      {
+        id: 101,
+        admin: { id: 1, name: "Sadia Rahman" },
+        action: "user_suspended",
+        target_type: "user",
+        target_id: 7,
+        target_label: "Karim Ahmed",
+        reason: "Repeated spam listings.",
+        meta: null,
+        created_at: "2026-12-26T10:00:00+00:00",
+      },
+    ],
+    pagination: {
+      current_page: currentPage,
+      per_page: 20,
+      total,
+      last_page: Math.max(1, Math.ceil(total / 20)),
+    },
+  };
+}
+
+// FE-9.7.3 (UI21): useAdminActions loads GET /api/admin/actions with only the active
+// action/admin filters, per_page 20 from ADMIN_PER_PAGE and the requested page; it refetches
+// on filter/page changes and lets only the latest request win.
+describe("FE-9.7 useAdminActions", () => {
+  beforeEach(() => {
+    mocks.getAdminActions.mockReset();
+  });
+
+  it("loads page 1 with per_page 20 and returns the rows plus pagination", async () => {
+    const pending = deferred();
+    mocks.getAdminActions.mockReturnValue(pending.promise);
+    const { result } = renderHook(() => useAdminActions({ action: "", adminId: "", page: 1 }));
+
+    expect(result.current.status).toBe("loading");
+    expect(result.current.data).toBeNull();
+    expect(result.current.pagination).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(mocks.getAdminActions).toHaveBeenCalledTimes(1);
+    expect(mocks.getAdminActions).toHaveBeenCalledWith({ page: 1, per_page: 20 });
+
+    const payload = pageOf(1);
+    await act(async () => {
+      pending.resolve(payload);
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    expect(result.current.data).toEqual(payload.data);
+    expect(result.current.pagination).toEqual(payload.pagination);
+    expect(result.current.error).toBeNull();
+  });
+
+  it("sends only the active filters with their API names and ignores a stale answer", async () => {
+    const first = deferred();
+    const second = deferred();
+    mocks.getAdminActions.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { result, rerender } = renderHook((filters) => useAdminActions(filters), {
+      initialProps: { action: "", adminId: "", page: 1 },
+    });
+
+    expect(mocks.getAdminActions).toHaveBeenCalledWith({ page: 1, per_page: 20 });
+
+    rerender({ action: "user_suspended", adminId: "4", page: 2 });
+
+    expect(result.current.status).toBe("loading");
+    expect(mocks.getAdminActions).toHaveBeenCalledTimes(2);
+    expect(mocks.getAdminActions).toHaveBeenLastCalledWith({
+      action: "user_suspended",
+      admin_id: "4",
+      page: 2,
+      per_page: 20,
+    });
+
+    const latest = pageOf(2);
+    await act(async () => {
+      second.resolve(latest);
+    });
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    expect(result.current.data).toEqual(latest.data);
+    expect(result.current.pagination).toEqual(latest.pagination);
+
+    // The slower first page-1 answer must not overwrite the newer page-2 result.
+    await act(async () => {
+      first.resolve(pageOf(1, 20));
+    });
+
+    expect(result.current.status).toBe("success");
+    expect(result.current.data).toEqual(latest.data);
+    expect(result.current.pagination).toEqual(latest.pagination);
+    expect(result.current.error).toBeNull();
+  });
+
+  it("returns the error, and retry() goes loading → success with a fresh request for the same query", async () => {
+    const failure = new Error("offline");
+    mocks.getAdminActions.mockRejectedValueOnce(failure);
+    const { result } = renderHook(() =>
+      useAdminActions({ action: "blog_deleted", adminId: "3", page: 2 })
+    );
+
+    expect(mocks.getAdminActions).toHaveBeenCalledWith({
+      action: "blog_deleted",
+      admin_id: "3",
+      page: 2,
+      per_page: 20,
+    });
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(result.current.error).toBe(failure);
+    expect(result.current.data).toBeNull();
+    expect(result.current.pagination).toBeNull();
+
+    const pending = deferred();
+    mocks.getAdminActions.mockReturnValueOnce(pending.promise);
+    let retryPromise;
+    act(() => {
+      retryPromise = result.current.retry();
+    });
+
+    expect(result.current.status).toBe("loading");
+    expect(result.current.error).toBeNull();
+
+    const payload = pageOf(2);
+    await act(async () => {
+      pending.resolve(payload);
+      await retryPromise;
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    expect(result.current.data).toEqual(payload.data);
+    expect(result.current.pagination).toEqual(payload.pagination);
+    expect(result.current.error).toBeNull();
+    expect(mocks.getAdminActions).toHaveBeenCalledTimes(2);
+    expect(mocks.getAdminActions).toHaveBeenLastCalledWith({
+      action: "blog_deleted",
+      admin_id: "3",
+      page: 2,
+      per_page: 20,
+    });
+  });
+});

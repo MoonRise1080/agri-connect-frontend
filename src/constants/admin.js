@@ -77,6 +77,9 @@ export const USER_ROLE_LABELS = {
   admin: "admin.role.admin",
 };
 
+// app/Support/ListingTypes (contact-reveals `type` filter and listing_type rows, FE-9.7)
+export const LISTING_TYPES = ["produce", "equipment"];
+
 // app/Enums/AdminActionType.php (labels for the Activity audit table)
 export const ADMIN_ACTION_TYPES = [
   "user_suspended",

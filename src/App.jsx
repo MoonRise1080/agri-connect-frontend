@@ -29,6 +29,8 @@ import AdminUserDetailPage from "@/features/admin/pages/AdminUserDetailPage";
 import AdminProducePage from "@/features/admin/pages/AdminProducePage";
 import AdminEquipmentPage from "@/features/admin/pages/AdminEquipmentPage";
 import AdminBlogPage from "@/features/admin/pages/AdminBlogPage";
+import AdminContactRevealsPage from "@/features/admin/pages/AdminContactRevealsPage";
+import AdminActivityPage from "@/features/admin/pages/AdminActivityPage";
 
 function App() {
   return (
@@ -122,6 +124,8 @@ function App() {
           <Route path="produce" element={<AdminProducePage />} />
           <Route path="equipment" element={<AdminEquipmentPage />} />
           <Route path="blog" element={<AdminBlogPage />} />
+          <Route path="contact-reveals" element={<AdminContactRevealsPage />} />
+          <Route path="activity" element={<AdminActivityPage />} />
         </Route>
       </Routes>
       </AuthPromptProvider>

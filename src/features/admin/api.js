@@ -150,3 +150,31 @@ export async function deleteAdminEquipment(id, body = {}) {
 export async function deleteAdminBlog(id, body = {}) {
   return deleteAdminContent("/blog", id, body);
 }
+
+/**
+ * GET /api/admin/contact-reveals?viewer_id=&seller_id=&type=&from=&to=&per_page=&page=
+ * (BE-9.5.2, FE-9.7.1): the paginated contact-reveal log newest first → { data, pagination }.
+ * Rows: { id, viewer, seller, listing_type, listing_id, created_at } (no phone number).
+ */
+export async function getAdminContactReveals(params) {
+  return getAdminList("/contact-reveals", params);
+}
+
+/**
+ * GET /api/admin/contact-reveals/summary?days=30 (BE-9.5.2, FE-9.7.1): the last-N-days
+ * summary → { days, total, top_viewers: [{ user, count }], top_sellers: [{ user, count }] }.
+ */
+export async function getAdminContactRevealSummary(days) {
+  const { data } = await apiClient.get("/admin/contact-reveals/summary", {
+    params: { days },
+  });
+  return data.data;
+}
+
+/**
+ * GET /api/admin/actions?action=&admin_id=&per_page=&page= (BE-9.6.1, FE-9.7.1): the read-only
+ * admin audit log newest first → { data: AdminActionResource[], pagination }.
+ */
+export async function getAdminActions(params) {
+  return getAdminList("/actions", params);
+}
