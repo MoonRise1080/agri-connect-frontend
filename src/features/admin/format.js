@@ -29,3 +29,16 @@ export function seriesTotal(series) {
   if (!Array.isArray(series)) return 0;
   return series.reduce((sum, point) => sum + (Number(point?.count) || 0), 0);
 }
+
+/**
+ * AI confidence as a whole percent (FE-9.3): the backend stores a 0..1 float, so
+ * 0.92 → "92%". Null / undefined / empty / non-finite → "" (callers leave it out);
+ * values outside 0..1 are clamped.
+ */
+export function formatConfidence(value) {
+  if (value === null || value === undefined || value === "") return "";
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "";
+  const clamped = Math.min(1, Math.max(0, number));
+  return `${Math.round(clamped * 100)}%`;
+}

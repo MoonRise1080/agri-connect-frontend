@@ -22,6 +22,7 @@ import MessagesPage from "@/features/messaging/pages/MessagesPage";
 import ConsultationPageSkeleton from "@/features/consultation/components/ConsultationPageSkeleton";
 import AdminLayout from "@/features/admin/layout/AdminLayout";
 import AdminOverviewPage from "@/features/admin/pages/AdminOverviewPage";
+import AdminReportsPage from "@/features/admin/pages/AdminReportsPage";
 
 function App() {
   return (
@@ -108,6 +109,7 @@ function App() {
           }
         >
           <Route index element={<AdminOverviewPage />} />
+          <Route path="reports" element={<AdminReportsPage />} />
         </Route>
       </Routes>
       </AuthPromptProvider>

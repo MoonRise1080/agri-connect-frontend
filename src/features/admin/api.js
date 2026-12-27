@@ -25,3 +25,12 @@ export async function getAdminStats() {
   const { data } = await apiClient.get("/admin/stats");
   return data.data;
 }
+
+/**
+ * GET /api/admin/reports?status=&type=&verdict=&per_page=&page= (BE-5.6.1, FE-9.3.1):
+ * the paginated report queue newest first → { data: AdminReportSummaryResource[],
+ * pagination: { current_page, per_page, total, last_page } }.
+ */
+export async function getAdminReports(params) {
+  return getAdminList("/reports", params);
+}
