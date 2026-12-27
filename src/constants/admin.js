@@ -1,7 +1,7 @@
 /**
  * Admin panel rules and display lists (Phase 9, plan §3.9, decisions UI16–UI22).
  * Must match the backend's config/admin.php and app/Enums/{ReportStatus,AiVerdict,AiSeverity,
- * ReportDecision,AdminActionType}.php (keep them in step).
+ * ReportDecision,UserRole,AdminActionType}.php (keep them in step).
  * Report targets and reasons are reused from src/constants/moderation.js.
  */
 
@@ -37,6 +37,30 @@ export const AI_SEVERITY_LABELS = {
   high: "admin.severity.high",
 };
 
+// app/Enums/AiCategory.php (AI advisory categories on the report detail page)
+export const AI_CATEGORIES = [
+  "spam",
+  "scam_fraud",
+  "harassment_hate",
+  "threat_violence",
+  "sexual_content",
+  "prohibited_item",
+  "fake_misleading",
+  "privacy_violation",
+  "other",
+];
+export const AI_CATEGORY_LABELS = {
+  spam: "admin.aiCategory.spam",
+  scam_fraud: "admin.aiCategory.scam_fraud",
+  harassment_hate: "admin.aiCategory.harassment_hate",
+  threat_violence: "admin.aiCategory.threat_violence",
+  sexual_content: "admin.aiCategory.sexual_content",
+  prohibited_item: "admin.aiCategory.prohibited_item",
+  fake_misleading: "admin.aiCategory.fake_misleading",
+  privacy_violation: "admin.aiCategory.privacy_violation",
+  other: "admin.aiCategory.other",
+};
+
 // app/Enums/ReportDecision.php
 export const REPORT_DECISIONS = ["no_action", "remove_content", "warn_user", "suspend_user"];
 export const REPORT_DECISION_LABELS = {
@@ -44,6 +68,13 @@ export const REPORT_DECISION_LABELS = {
   remove_content: "admin.decision.remove_content",
   warn_user: "admin.decision.warn_user",
   suspend_user: "admin.decision.suspend_user",
+};
+
+// app/Enums/UserRole.php (admin users list/detail, FE-9.5; role changes stay manual in Supabase)
+export const USER_ROLES = ["user", "admin"];
+export const USER_ROLE_LABELS = {
+  user: "admin.role.user",
+  admin: "admin.role.admin",
 };
 
 // app/Enums/AdminActionType.php (labels for the Activity audit table)

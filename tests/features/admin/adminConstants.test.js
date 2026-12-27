@@ -7,6 +7,8 @@ import {
   ADMIN_REASON_MAX,
   ADMIN_STATS_DAYS,
   ADMIN_TOP_LIMIT,
+  AI_CATEGORIES,
+  AI_CATEGORY_LABELS,
   AI_SEVERITIES,
   AI_SEVERITY_LABELS,
   AI_VERDICT_LABELS,
@@ -15,6 +17,8 @@ import {
   REPORT_DECISION_LABELS,
   REPORT_STATUSES,
   REPORT_STATUS_LABELS,
+  USER_ROLES,
+  USER_ROLE_LABELS,
 } from "@/constants/admin";
 import { REPORT_REASONS, REPORT_TARGETS } from "@/constants/moderation";
 import { translations } from "@/i18n/translations";
@@ -34,7 +38,19 @@ describe("FE-9.1 admin constants mirror the backend", () => {
     expect(REPORT_STATUSES).toEqual(["pending_ai", "ai_reviewed", "ai_failed", "resolved"]);
     expect(AI_VERDICTS).toEqual(["violation", "unclear", "no_violation"]);
     expect(AI_SEVERITIES).toEqual(["low", "medium", "high"]);
+    expect(AI_CATEGORIES).toEqual([
+      "spam",
+      "scam_fraud",
+      "harassment_hate",
+      "threat_violence",
+      "sexual_content",
+      "prohibited_item",
+      "fake_misleading",
+      "privacy_violation",
+      "other",
+    ]);
     expect(REPORT_DECISIONS).toEqual(["no_action", "remove_content", "warn_user", "suspend_user"]);
+    expect(USER_ROLES).toEqual(["user", "admin"]);
     expect(ADMIN_ACTION_TYPES).toEqual([
       "user_suspended",
       "user_unsuspended",
@@ -49,7 +65,9 @@ describe("FE-9.1 admin constants mirror the backend", () => {
       [REPORT_STATUSES, REPORT_STATUS_LABELS],
       [AI_VERDICTS, AI_VERDICT_LABELS],
       [AI_SEVERITIES, AI_SEVERITY_LABELS],
+      [AI_CATEGORIES, AI_CATEGORY_LABELS],
       [REPORT_DECISIONS, REPORT_DECISION_LABELS],
+      [USER_ROLES, USER_ROLE_LABELS],
       [ADMIN_ACTION_TYPES, ADMIN_ACTION_LABELS],
     ];
 

@@ -5,7 +5,24 @@ vi.mock("@/lib/apiClient", () => ({
 }));
 
 import apiClient from "@/lib/apiClient";
-import { getAdminList, getAdminReports, getAdminStats } from "@/features/admin/api";
+import {
+  decideAdminReport,
+  deleteAdminBlog,
+  deleteAdminEquipment,
+  deleteAdminProduce,
+  getAdminBlog,
+  getAdminEquipment,
+  getAdminList,
+  getAdminProduces,
+  getAdminReport,
+  getAdminReports,
+  getAdminStats,
+  getAdminUser,
+  getAdminUsers,
+  recheckAdminReport,
+  suspendAdminUser,
+  unsuspendAdminUser,
+} from "@/features/admin/api";
 
 // FE-9.1.2 / FE-9.2.2 (decision UI22): all admin HTTP goes through features/admin/api.js -> apiClient.
 describe("FE-9.1 admin API plumbing", () => {
@@ -110,5 +127,224 @@ describe("FE-9.3 getAdminReports", () => {
     expect(apiClient.get).toHaveBeenCalledWith("/admin/reports", {
       params: { page: 1, per_page: 20 },
     });
+  });
+});
+
+// FE-9.4.1 (UI18): GET /api/admin/reports/{id}, POST .../decision and POST .../recheck
+// (BE-5.6, backend moderation notes) all unwrap the detail under `data`.
+describe("FE-9.4 admin report detail API", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const detail = { id: 51, status: "ai_reviewed", related_count: 2 };
+
+  it("getAdminReport GETs /admin/reports/{id} and returns the detail", async () => {
+    apiClient.get.mockResolvedValue({ data: { success: true, data: detail } });
+
+    await expect(getAdminReport(51)).resolves.toEqual(detail);
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/reports/51");
+  });
+
+  it("decideAdminReport POSTs the decision body and returns the updated detail", async () => {
+    const updated = { ...detail, status: "resolved", decision: "warn_user" };
+    const body = { decision: "warn_user", note: "Keep listings accurate." };
+    apiClient.post.mockResolvedValue({ data: { success: true, data: updated } });
+
+    await expect(decideAdminReport(51, body)).resolves.toEqual(updated);
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.post).toHaveBeenCalledWith("/admin/reports/51/decision", body);
+  });
+
+  it("recheckAdminReport POSTs to /admin/reports/{id}/recheck with no body and returns the updated detail", async () => {
+    const updated = { ...detail, status: "pending_ai", ai_report: null };
+    apiClient.post.mockResolvedValue({ data: { success: true, data: updated } });
+
+    await expect(recheckAdminReport(51)).resolves.toEqual(updated);
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.post).toHaveBeenCalledWith("/admin/reports/51/recheck");
+  });
+
+  it("rejects load, decision and recheck errors unchanged so the page can show the API message", async () => {
+    const error = {
+      response: {
+        status: 409,
+        data: { error: "This report is already resolved.", code: "REPORT_RESOLVED" },
+      },
+    };
+    apiClient.get.mockRejectedValue(error);
+    apiClient.post.mockRejectedValue(error);
+
+    await expect(getAdminReport(51)).rejects.toBe(error);
+    await expect(decideAdminReport(51, { decision: "no_action" })).rejects.toBe(error);
+    await expect(recheckAdminReport(51)).rejects.toBe(error);
+  });
+});
+
+// FE-9.5.1 (UI19): GET /api/admin/users, GET /api/admin/users/{id} and the direct
+// suspend / unsuspend actions (BE-9.3, backend docs/notes/admin-panel.md).
+describe("FE-9.5 admin users API", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const adminUser = { id: 7, name: "Karim Ahmed", role: "user", suspended_at: null };
+
+  it("getAdminUsers GETs /admin/users with the filters, page and per_page and unwraps the list envelope", async () => {
+    const response = {
+      data: {
+        success: true,
+        data: [adminUser],
+        pagination: { current_page: 2, per_page: 20, total: 43, last_page: 3 },
+      },
+    };
+    apiClient.get.mockResolvedValue(response);
+    const params = { search: "karim", role: "user", suspended: "0", page: 2, per_page: 20 };
+
+    await expect(getAdminUsers(params)).resolves.toEqual({
+      data: response.data.data,
+      pagination: response.data.pagination,
+    });
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/users", { params });
+  });
+
+  it("getAdminUser GETs /admin/users/{id} and returns the admin user", async () => {
+    apiClient.get.mockResolvedValue({ data: { success: true, data: adminUser } });
+
+    await expect(getAdminUser(7)).resolves.toEqual(adminUser);
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/users/7");
+  });
+
+  it("suspendAdminUser POSTs the body and returns the updated user with the cascade counts", async () => {
+    const result = {
+      user: { ...adminUser, suspended_at: "2026-12-27T09:00:00+00:00" },
+      cascade: { reports_about_resolved: 2, reports_filed_resolved: 1 },
+    };
+    apiClient.post.mockResolvedValue({
+      data: { success: true, data: result.user, cascade: result.cascade },
+    });
+    const body = { reason: "Repeated spam listings." };
+
+    await expect(suspendAdminUser(7, body)).resolves.toEqual(result);
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.post).toHaveBeenCalledWith("/admin/users/7/suspend", body);
+  });
+
+  it("unsuspendAdminUser POSTs to /admin/users/{id}/unsuspend with no body and returns the user", async () => {
+    const updated = { ...adminUser, suspended_at: null };
+    apiClient.post.mockResolvedValue({ data: { success: true, data: updated } });
+
+    await expect(unsuspendAdminUser(7)).resolves.toEqual(updated);
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.post).toHaveBeenCalledWith("/admin/users/7/unsuspend");
+  });
+
+  it("rejects list, detail, suspend and unsuspend errors unchanged so pages can show the API message", async () => {
+    const error = {
+      response: {
+        status: 409,
+        data: { error: "This user is already suspended.", code: "ALREADY_SUSPENDED" },
+      },
+    };
+    apiClient.get.mockRejectedValue(error);
+    apiClient.post.mockRejectedValue(error);
+
+    await expect(getAdminUsers({ page: 1, per_page: 20 })).rejects.toBe(error);
+    await expect(getAdminUser(7)).rejects.toBe(error);
+    await expect(suspendAdminUser(7, {})).rejects.toBe(error);
+    await expect(unsuspendAdminUser(7)).rejects.toBe(error);
+  });
+});
+
+// FE-9.6.1 (UI20): content lists (GET /api/admin/produces|equipment|blog) and direct delete
+// (DELETE /api/admin/{produces|equipment|blog}/{id} with optional { reason } in the body).
+describe("FE-9.6 admin content API", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const pagination = { current_page: 2, per_page: 20, total: 43, last_page: 3 };
+
+  it("getAdminProduces GETs /admin/produces with the filters and unwraps the list envelope", async () => {
+    const rows = [{ id: 12, title: "Fresh Rice" }];
+    apiClient.get.mockResolvedValue({ data: { success: true, data: rows, pagination } });
+    const params = { search: "rice", category: "grains", page: 2, per_page: 20 };
+
+    await expect(getAdminProduces(params)).resolves.toEqual({ data: rows, pagination });
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/produces", { params });
+  });
+
+  it("getAdminEquipment GETs /admin/equipment with the filters and unwraps the list envelope", async () => {
+    const rows = [{ id: 204, title: "Sonalika Tractor" }];
+    apiClient.get.mockResolvedValue({ data: { success: true, data: rows, pagination } });
+    const params = { category: "tractor", page: 2, per_page: 20 };
+
+    await expect(getAdminEquipment(params)).resolves.toEqual({ data: rows, pagination });
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/equipment", { params });
+  });
+
+  it("getAdminBlog GETs /admin/blog with the filters and unwraps the list envelope", async () => {
+    const rows = [{ id: 31, title: "Rice prices this week" }];
+    apiClient.get.mockResolvedValue({ data: { success: true, data: rows, pagination } });
+    const params = { search: "rice", category: "Market Update", page: 2, per_page: 20 };
+
+    await expect(getAdminBlog(params)).resolves.toEqual({ data: rows, pagination });
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledWith("/admin/blog", { params });
+  });
+
+  it("deleteAdminProduce sends DELETE /admin/produces/{id} with the reason in `data`", async () => {
+    apiClient.delete.mockResolvedValue({ data: { success: true } });
+
+    await expect(
+      deleteAdminProduce(12, { reason: "Spam listing." })
+    ).resolves.toBeUndefined();
+    expect(apiClient.delete).toHaveBeenCalledTimes(1);
+    expect(apiClient.delete).toHaveBeenCalledWith("/admin/produces/12", {
+      data: { reason: "Spam listing." },
+    });
+  });
+
+  it("deleteAdminEquipment sends DELETE /admin/equipment/{id} with the reason in `data`", async () => {
+    apiClient.delete.mockResolvedValue({ data: { success: true } });
+
+    await expect(
+      deleteAdminEquipment(204, { reason: "Wrong category." })
+    ).resolves.toBeUndefined();
+    expect(apiClient.delete).toHaveBeenCalledTimes(1);
+    expect(apiClient.delete).toHaveBeenCalledWith("/admin/equipment/204", {
+      data: { reason: "Wrong category." },
+    });
+  });
+
+  it("deleteAdminBlog sends DELETE /admin/blog/{id} with an empty body when no reason is given", async () => {
+    apiClient.delete.mockResolvedValue({ data: { success: true } });
+
+    await expect(deleteAdminBlog(31)).resolves.toBeUndefined();
+    expect(apiClient.delete).toHaveBeenCalledTimes(1);
+    expect(apiClient.delete).toHaveBeenCalledWith("/admin/blog/31", { data: {} });
+  });
+
+  it("rejects list and delete errors unchanged so pages can show the API message", async () => {
+    const error = {
+      response: {
+        status: 404,
+        data: { error: "Listing not found.", code: "LISTING_NOT_FOUND" },
+      },
+    };
+    apiClient.get.mockRejectedValue(error);
+    apiClient.delete.mockRejectedValue(error);
+
+    await expect(getAdminProduces({ page: 1, per_page: 20 })).rejects.toBe(error);
+    await expect(getAdminEquipment({ page: 1, per_page: 20 })).rejects.toBe(error);
+    await expect(getAdminBlog({ page: 1, per_page: 20 })).rejects.toBe(error);
+    await expect(deleteAdminProduce(12, {})).rejects.toBe(error);
+    await expect(deleteAdminEquipment(204, {})).rejects.toBe(error);
+    await expect(deleteAdminBlog(31, {})).rejects.toBe(error);
   });
 });

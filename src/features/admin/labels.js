@@ -1,7 +1,9 @@
 import {
+  AI_CATEGORY_LABELS,
   AI_SEVERITY_LABELS,
   AI_VERDICT_LABELS,
   REPORT_DECISION_LABELS,
+  USER_ROLE_LABELS,
 } from "@/constants/admin";
 import { REPORT_REASONS } from "@/constants/moderation";
 
@@ -51,4 +53,16 @@ export function reportSeverityLabel(severity, t) {
 export function reportDecisionLabel(decision, t) {
   const key = lookup(REPORT_DECISION_LABELS, decision);
   return key ? t(key) : (decision ?? "");
+}
+
+/** AI moderation category label from constants/admin.js; unknown values pass through. */
+export function aiCategoryLabel(category, t) {
+  const key = lookup(AI_CATEGORY_LABELS, category);
+  return key ? t(key) : (category ?? "");
+}
+
+/** User role label from constants/admin.js; unknown values pass through ("" for null). */
+export function userRoleLabel(role, t) {
+  const key = lookup(USER_ROLE_LABELS, role);
+  return key ? t(key) : (role ?? "");
 }

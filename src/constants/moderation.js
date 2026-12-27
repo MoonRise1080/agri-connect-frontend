@@ -20,6 +20,7 @@ export const REPORT_REASONS = [
 // Report limits (config/moderation.php `reports`).
 export const REPORT_DETAILS_MAX = 1000;
 export const REPORT_MESSAGE_TEXT_MAX = 5000;
+export const REPORT_DECISION_NOTE_MAX = 1000;
 export const REPORTS_PER_HOUR = 10;
 
 // GET /api/blocks page size (config/moderation.php `blocks`).

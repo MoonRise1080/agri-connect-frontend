@@ -17,6 +17,7 @@ import {
   BLOCKED_USERS_MAX_PAGE_SIZE,
   BLOCKED_USERS_PAGE_SIZE,
   MODERATION_ERRORS,
+  REPORT_DECISION_NOTE_MAX,
   REPORT_DETAILS_MAX,
   REPORT_MESSAGE_TEXT_MAX,
   REPORT_REASONS,
@@ -41,6 +42,7 @@ describe("FE-5.1 moderation constants mirror the backend", () => {
   it("matches config/moderation.php limits and the error codes the UI handles", () => {
     expect(REPORT_DETAILS_MAX).toBe(1000);
     expect(REPORT_MESSAGE_TEXT_MAX).toBe(5000);
+    expect(REPORT_DECISION_NOTE_MAX).toBe(1000);
     expect(REPORTS_PER_HOUR).toBe(10);
     expect(BLOCKED_USERS_PAGE_SIZE).toBe(20);
     expect(BLOCKED_USERS_MAX_PAGE_SIZE).toBe(50);

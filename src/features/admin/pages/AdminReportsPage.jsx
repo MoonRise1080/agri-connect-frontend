@@ -24,6 +24,8 @@ import {
   ADMIN_CARD,
   ADMIN_FOCUS_RING,
   ADMIN_HELPER_TEXT,
+  VERDICT_FALLBACK,
+  VERDICT_TONES,
 } from "../ui";
 import AdminEmptyState from "../components/AdminEmptyState";
 import AdminPageHeader from "../components/AdminPageHeader";
@@ -35,13 +37,6 @@ import StatusBadge from "../components/StatusBadge";
 
 // URL query keys mirror the backend GET /api/admin/reports params.
 const FILTER_KEYS = { status: REPORT_STATUSES, type: REPORT_TARGETS, verdict: AI_VERDICTS };
-
-const VERDICT_TONES = {
-  violation: "bg-red-50 text-red-700",
-  unclear: "bg-harvest-100 text-harvest-700",
-  no_violation: "bg-green-50 text-green-800",
-};
-const VERDICT_FALLBACK = "bg-gray-100 text-gray-700";
 
 // Desktop row columns: Report, Reported user / reporter, Reason, Status / decision,
 // AI review, Related reports, Received.

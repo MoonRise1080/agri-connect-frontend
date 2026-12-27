@@ -23,6 +23,12 @@ import ConsultationPageSkeleton from "@/features/consultation/components/Consult
 import AdminLayout from "@/features/admin/layout/AdminLayout";
 import AdminOverviewPage from "@/features/admin/pages/AdminOverviewPage";
 import AdminReportsPage from "@/features/admin/pages/AdminReportsPage";
+import AdminReportDetailPage from "@/features/admin/pages/AdminReportDetailPage";
+import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
+import AdminUserDetailPage from "@/features/admin/pages/AdminUserDetailPage";
+import AdminProducePage from "@/features/admin/pages/AdminProducePage";
+import AdminEquipmentPage from "@/features/admin/pages/AdminEquipmentPage";
+import AdminBlogPage from "@/features/admin/pages/AdminBlogPage";
 
 function App() {
   return (
@@ -110,6 +116,12 @@ function App() {
         >
           <Route index element={<AdminOverviewPage />} />
           <Route path="reports" element={<AdminReportsPage />} />
+          <Route path="reports/:id" element={<AdminReportDetailPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="users/:id" element={<AdminUserDetailPage />} />
+          <Route path="produce" element={<AdminProducePage />} />
+          <Route path="equipment" element={<AdminEquipmentPage />} />
+          <Route path="blog" element={<AdminBlogPage />} />
         </Route>
       </Routes>
       </AuthPromptProvider>
