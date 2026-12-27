@@ -5,6 +5,7 @@ import LanguageProvider from "@/i18n/LanguageProvider";
 import { ThemeContext } from "@/context/themeContext";
 import { formatDateTime, formatShortDate } from "@/lib/format";
 import AdminOverviewPage from "@/features/admin/pages/AdminOverviewPage";
+import { xTickLabelInterval } from "@/features/admin/chartTicks";
 
 const mocks = vi.hoisted(() => ({ useAdminStats: vi.fn(), lineCharts: [] }));
 
@@ -474,6 +475,25 @@ describe("FE-9.2 AdminOverviewPage", () => {
       expect(props.yAxis[0].tickLabelStyle.fill).toBe("#c0c7d0");
       expect(props.sx["& .MuiChartsGrid-line"].stroke).toBe("#2a3544");
     }
+  });
+
+  it("spaces the x-axis ticks by the chart width so phone labels never collide", () => {
+    const shown = (width) =>
+      Array.from({ length: 30 }, (_, index) => index).filter(
+        (index) => xTickLabelInterval(30, width)(null, index)
+      );
+
+    // Wide charts keep the planned 5 ticks (0, 8, 16, 24, 29); unknown width (first paint / jsdom) too.
+    expect(shown(0)).toEqual([0, 8, 16, 24, 29]);
+    expect(shown(400)).toEqual([0, 8, 16, 24, 29]);
+    expect(shown(520)).toEqual([0, 8, 16, 24, 29]);
+    // Narrow charts (phones, 2-column charts at 1024 px) drop to 4 evenly spaced ticks:
+    // 28 Nov, 8 Dec, 17 Dec, 27 Dec — "22 Dec" and "27 Dec" no longer touch.
+    expect(shown(399)).toEqual([0, 10, 19, 29]);
+    expect(shown(318)).toEqual([0, 10, 19, 29]);
+    expect(shown(280)).toEqual([0, 10, 19, 29]);
+    // Defensive: a one-point series only shows its single tick.
+    expect([0].filter((index) => xTickLabelInterval(1, 300)(null, index))).toEqual([0]);
   });
 
   it("lists the latest reports and newest users with links to their admin pages", () => {

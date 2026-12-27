@@ -1,7 +1,9 @@
+import { useEffect, useRef, useState } from "react";
 import { LineChart } from "@mui/x-charts";
 import { useTheme } from "@/context/themeContext";
 import { ADMIN_STATS_DAYS } from "@/constants/admin";
 import { useI18n } from "@/i18n/languageContext";
+import { xTickLabelInterval } from "../chartTicks";
 import { fillTemplate, formatAxisDate, formatCount, seriesTotal } from "../format";
 import { ADMIN_HELPER_TEXT } from "../ui";
 import AdminEmptyState from "./AdminEmptyState";
@@ -19,47 +21,73 @@ const TICK_LABEL_STYLE = (fill) => ({
   fontVariantNumeric: "tabular-nums",
 });
 
+/** Measures the chart wrapper so the x-axis tick density follows the real chart width. */
+function useContainerWidth() {
+  const ref = useRef(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+    const measure = () => setWidth(element.getBoundingClientRect().width);
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return [ref, width];
+}
+
 function counts(series) {
   return (series ?? []).map((point) => Number(point?.count) || 0);
 }
 
 function TrendChart({ labels, series, colors }) {
+  const [containerRef, width] = useContainerWidth();
+
   return (
-    <LineChart
-      series={series}
-      xAxis={[
-        {
-          data: labels,
-          scaleType: "point",
-          height: 26,
-          disableLine: true,
-          disableTicks: true,
-          tickLabelStyle: TICK_LABEL_STYLE(colors.axis),
-          tickLabelInterval: (_, index) => index % 8 === 0 || index === labels.length - 1,
-        },
-      ]}
-      yAxis={[
-        {
-          width: 40,
-          disableLine: true,
-          disableTicks: true,
-          tickLabelStyle: TICK_LABEL_STYLE(colors.axis),
-          // Daily counts are whole numbers: skip fractional tick labels on small ranges.
-          valueFormatter: (value) =>
-            Number.isInteger(Number(value)) ? formatCount(value) : "",
-        },
-      ]}
-      grid={{ horizontal: true }}
-      hideLegend
-      height={208}
-      // Right margin leaves room for the last 13px x-axis label ("26 Dec") without clipping.
-      margin={{ top: 8, right: 28, bottom: 0, left: 0 }}
-      sx={{
-        "& .MuiChartsGrid-line": { stroke: colors.grid },
-        // Soft area fills under the line; the line itself keeps the full accent colour.
-        "& .MuiAreaElement-root": { fillOpacity: 0.18 },
-      }}
-    />
+    <div ref={containerRef} className="min-w-0">
+      <LineChart
+        series={series}
+        xAxis={[
+          {
+            data: labels,
+            scaleType: "point",
+            height: 26,
+            disableLine: true,
+            disableTicks: true,
+            tickLabelStyle: TICK_LABEL_STYLE(colors.axis),
+            tickLabelInterval: xTickLabelInterval(labels.length, width),
+          },
+        ]}
+        yAxis={[
+          {
+            width: 40,
+            disableLine: true,
+            disableTicks: true,
+            tickLabelStyle: TICK_LABEL_STYLE(colors.axis),
+            // Daily counts are whole numbers: skip fractional tick labels on small ranges.
+            valueFormatter: (value) =>
+              Number.isInteger(Number(value)) ? formatCount(value) : "",
+          },
+        ]}
+        grid={{ horizontal: true }}
+        hideLegend
+        height={208}
+        // Right margin leaves room for the last 13px x-axis label ("26 Dec") without clipping.
+        margin={{ top: 8, right: 28, bottom: 0, left: 0 }}
+        sx={{
+          "& .MuiChartsGrid-line": { stroke: colors.grid },
+          // Soft area fills under the line; the line itself keeps the full accent colour.
+          "& .MuiAreaElement-root": { fillOpacity: 0.18 },
+        }}
+      />
+    </div>
   );
 }
 
